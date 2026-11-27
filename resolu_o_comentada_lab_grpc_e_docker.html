@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab gRPC — Resolução Comentada e Guia de Implantação</title>
+
+  <!-- Fontes Google: Inter (interface) e JetBrains Mono (código) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configuração do Tailwind para suportar modo escuro via classe e fontes customizadas
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Estilização leve para barras de rolagem em blocos de código */
+    .code-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.25);
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    /* Animação de pacote trafegando no simulador */
+    @keyframes pulseFlow {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    .animate-flow {
+      animation: pulseFlow 1.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- Toast de notificação (substitui alert() de forma acessível) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white px-4 py-3 text-sm font-medium shadow-xl border border-slate-700 dark:border-emerald-400/40">
+    <svg class="w-4 h-4 text-emerald-400 dark:text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">Copiado para a área de transferência!</span>
+  </div>
+
+  <!-- Barra de Navegação Superior -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo e Título -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+            gRPC
+          </div>
+          <div class="truncate">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Lab gRPC — Resolução Comentada</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Node.js • Protobuf • Docker &amp; Compose</p>
+          </div>
+        </div>
+
+        <!-- Links de Navegação (Desktop) -->
+        <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
+          <a href="#simulador" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Simulador</a>
+          <a href="#codigo" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Código Comentado</a>
+          <a href="#implantacao" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Implantação</a>
+          <a href="#testes" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Postman &amp; Checklist</a>
+          <a href="#referencias" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">Referências</a>
+        </nav>
+
+        <!-- Botão de Alternância de Tema (Claro / Escuro) -->
+        <div class="flex items-center gap-2">
+          <span id="progress-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
+            0/7 concluídos
+          </span>
+          <button id="theme-toggle" type="button" aria-label="Alternar tema claro ou escuro" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <!-- Ícone Sol (mostrado no dark mode) -->
+            <svg id="icon-sun" class="w-5 h-5 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            </svg>
+            <!-- Ícone Lua (mostrado no light mode) -->
+            <svg id="icon-moon" class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
+
+    <!-- Seção Hero / Visão Geral -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl border border-indigo-500/20">
+      <div class="max-w-3xl space-y-4">
+        <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="px-3 py-1 rounded-full bg-indigo-500/25 border border-indigo-400/30 text-indigo-200">Unary RPC</span>
+          <span class="px-3 py-1 rounded-full bg-cyan-500/25 border border-cyan-400/30 text-cyan-200">Server Streaming</span>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/30 text-emerald-200">Client Streaming</span>
+          <span class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/30 text-amber-200">Bidirectional</span>
+          <span class="px-3 py-1 rounded-full bg-sky-500/25 border border-sky-400/30 text-sky-200">Docker Compose</span>
+        </div>
+
+        <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+          Resolução Comentada: Comunicação entre Microsserviços com gRPC
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+          Guia interativo com a implementação completa dos dois microsserviços (<strong>servico-pedidos</strong> em REST/Express + Cliente gRPC e <strong>servico-inventario</strong> como Servidor gRPC), alinhado ao contrato <code class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-xs text-cyan-200">inventory.proto</code> e containerizado com <strong>Dockerfiles individuais</strong> e <strong>Docker Compose</strong>.
+        </p>
+
+        <div class="flex flex-wrap gap-3 pt-2">
+          <a href="#codigo" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm transition shadow-lg">
+            Explorar Código Comentado
+          </a>
+          <a href="#simulador" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition border border-white/15">
+            Testar Simulador gRPC
+          </a>
+        </div>
+      </div>
+
+      <!-- Cards rápidos dos serviços -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <p class="text-xs uppercase tracking-wider text-indigo-300 font-semibold">Entrada REST + Cliente gRPC</p>
+          <p class="text-base font-bold mt-1">servico-pedidos (:3000)</p>
+          <p class="text-xs text-slate-300 mt-1">Expõe 4 endpoints Express e isola toda lógica gRPC em <code class="font-mono text-indigo-200">InventoryIntegrationService</code>.</p>
+        </div>
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <p class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Servidor gRPC</p>
+          <p class="text-base font-bold mt-1">servico-inventario (:50051)</p>
+          <p class="text-xs text-slate-300 mt-1">Escuta em <code class="font-mono text-emerald-200">0.0.0.0:50051</code> e implementa os 4 handlers do <code class="font-mono text-emerald-200">InventoryService</code>.</p>
+        </div>
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <p class="text-xs uppercase tracking-wider text-sky-300 font-semibold">Orquestração</p>
+          <p class="text-base font-bold mt-1">Rede Docker (grpc-net)</p>
+          <p class="text-xs text-slate-300 mt-1">Build a partir da raiz (<code class="font-mono text-sky-200">context: .</code>) compartilhando <code class="font-mono text-sky-200">inventory.proto</code> entre ambos os contêineres.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 1: Simulador Interativo dos 4 Padrões gRPC -->
+    <section id="simulador" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Visualização Dinâmica</span>
+          <h2 class="text-2xl sm:text-3xl font-bold mt-1">Simulador dos 4 Padrões gRPC</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Selecione um padrão para visualizar como as mensagens trafegam entre Express, Cliente gRPC e Servidor gRPC.</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-7 space-y-6">
+        <!-- Botões de seleção de padrão -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="sim-pattern-buttons">
+          <button type="button" data-pattern="unary" class="sim-btn p-3 rounded-xl text-left border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 transition">
+            <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">1. Unary RPC</div>
+            <div class="text-sm font-semibold mt-0.5">CheckStock</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">1 req ➔ 1 res</div>
+          </button>
+          <button type="button" data-pattern="server" class="sim-btn p-3 rounded-xl text-left border border-slate-200 dark:border-slate-700 hover:border-cyan-500 transition">
+            <div class="text-xs font-bold text-cyan-600 dark:text-cyan-400">2. Server Stream</div>
+            <div class="text-sm font-semibold mt-0.5">StreamProductUpdates</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">1 req ➔ N res</div>
+          </button>
+          <button type="button" data-pattern="client" class="sim-btn p-3 rounded-xl text-left border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">
+            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">3. Client Stream</div>
+            <div class="text-sm font-semibold mt-0.5">UpdateStockBatch</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">N req ➔ 1 res</div>
+          </button>
+          <button type="button" data-pattern="bidi" class="sim-btn p-3 rounded-xl text-left border border-slate-200 dark:border-slate-700 hover:border-amber-500 transition">
+            <div class="text-xs font-bold text-amber-600 dark:text-amber-400">4. Bidirectional</div>
+            <div class="text-sm font-semibold mt-0.5">ProcessLiveOrders</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">N req ⇄ N res</div>
+          </button>
+        </div>
+
+        <!-- Diagrama Visual Animado -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-slate-50 dark:bg-slate-950/70 rounded-2xl p-5 border border-slate-200 dark:border-slate-800">
+          <!-- Nó Cliente -->
+          <div id="node-client" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-4 text-center transition">
+            <div class="text-xs font-bold uppercase text-slate-500">Cliente HTTP</div>
+            <div class="text-base font-bold mt-1">Postman</div>
+            <div id="sim-http-route" class="mt-2 inline-block px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-mono text-xs">
+              POST /orders
+            </div>
+          </div>
+
+          <!-- Nó Intermediário (Pedidos) -->
+          <div id="node-pedidos" class="rounded-2xl bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 p-4 text-center transition">
+            <div class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">servico-pedidos (:3000)</div>
+            <div class="text-sm font-bold mt-1">Express ➔ Controller ➔ gRPC Client</div>
+            <div id="sim-arrow-label" class="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+              CheckStock({ product_id })
+            </div>
+          </div>
+
+          <!-- Nó Servidor (Inventário) -->
+          <div id="node-inventario" class="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 p-4 text-center transition">
+            <div class="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">servico-inventario (:50051)</div>
+            <div class="text-sm font-bold mt-1">Servidor gRPC (InventoryService)</div>
+            <div id="sim-proto-return" class="mt-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+              StockResponse
+            </div>
+          </div>
+        </div>
+
+        <!-- Botão disparar + Console de Logs -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p id="sim-description" class="text-sm text-slate-600 dark:text-slate-300">
+            Envia 1 requisição com <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">product_id</code> e aguarda 1 resposta única com disponibilidade e quantidade.
+          </p>
+          <button id="run-sim-btn" type="button" class="shrink-0 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-md transition">
+            ▶ Simular Chamada
+          </button>
+        </div>
+
+        <!-- Terminal de saída da simulação -->
+        <div class="rounded-2xl bg-slate-950 text-slate-200 p-4 font-mono text-xs sm:text-sm border border-slate-800">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-slate-400 text-xs">
+            <span>Console de Eventos gRPC (Simulado)</span>
+            <button id="clear-sim-btn" type="button" class="hover:text-white transition">Limpar</button>
+          </div>
+          <div id="sim-console" class="space-y-1.5 min-h-[120px] max-h-64 overflow-y-auto code-scroll">
+            <div class="text-slate-500">// Clique em "▶ Simular Chamada" para ver o fluxo de eventos em tempo real.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 2: Explorador de Código Comentado -->
+    <section id="codigo" class="space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Implementação Completa</span>
+        <h2 class="text-2xl sm:text-3xl font-bold mt-1">Código Comentado por Arquivo</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Navegue entre os arquivos da solução para ver o código completo, os comentários didáticos e os pontos críticos de cada camada.</p>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <!-- Abas de arquivos -->
+        <div id="file-tabs" class="flex overflow-x-auto gap-1.5 p-3 bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 code-scroll">
+          <!-- Preenchido via JS -->
+        </div>
+
+        <!-- Área de Explicação + Código -->
+        <div class="p-5 sm:p-7 space-y-5">
+          <!-- Cabeçalho do Arquivo Ativo -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="active-file-step" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300"></span>
+                <h3 id="active-file-path" class="font-mono text-sm sm:text-base font-bold text-slate-900 dark:text-white"></h3>
+              </div>
+              <p id="active-file-subtitle" class="text-sm text-slate-600 dark:text-slate-400 mt-1"></p>
+            </div>
+
+            <button id="copy-code-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-700 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+              </svg>
+              Copiar Código
+            </button>
+          </div>
+
+          <!-- Notas Arquiteturais do Arquivo -->
+          <div id="active-file-notes" class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-900/60 p-4 text-sm space-y-2">
+            <!-- Preenchido via JS -->
+          </div>
+
+          <!-- Bloco de Código -->
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-400 font-mono">
+              <span id="active-file-lang">javascript</span>
+              <span id="active-file-lines">0 linhas</span>
+            </div>
+            <pre class="p-4 sm:p-5 overflow-x-auto code-scroll text-xs sm:text-sm leading-relaxed text-slate-100 font-mono"><code id="active-file-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 3: Explicações de Implantação (Docker & Compose) -->
+    <section id="implantacao" class="space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Passo 7 — Deploy &amp; Infraestrutura</span>
+        <h2 class="text-2xl sm:text-3xl font-bold mt-1">Explicações da Implantação com Docker e Compose</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Os 4 pontos técnicos mais comuns que fazem a diferença ao containerizar microsserviços gRPC.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Card 1 -->
+        <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300 flex items-center justify-center font-bold">01</div>
+          <h3 class="text-lg font-bold">Por que trocar <code class="font-mono text-sm">localhost</code> por variável de ambiente?</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Dentro de um contêiner, <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">localhost</code> refere-se ao <strong>próprio contêiner</strong>. Ao subir ambos na rede <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">grpc-net</code>, o DNS interno do Docker resolve o nome do serviço. Por isso injetamos <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">INVENTORY_SERVICE_URL=servico-inventario:50051</code> no Compose e mantemos <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">localhost:50051</code> apenas como fallback local.
+          </p>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center font-bold">02</div>
+          <h3 class="text-lg font-bold">Bind obrigatório em <code class="font-mono text-sm">0.0.0.0:50051</code></h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Se o servidor gRPC fizer <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">bindAsync</code> em <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">127.0.0.1:50051</code>, ele só aceitará conexões originadas dentro do mesmo contêiner. Usando <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">0.0.0.0:50051</code>, o servidor escuta em todas as interfaces de rede do contêiner, permitindo chamadas do <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">servico-pedidos</code> e do host.
+          </p>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-bold">03</div>
+          <h3 class="text-lg font-bold">Contexto de Build (<code class="font-mono text-sm">context: .</code>) e o <code class="font-mono text-sm">.proto</code></h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            O Docker não permite copiar arquivos acima do diretório de contexto (ex: <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">COPY ../inventory.proto</code> falha). Definindo <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">context: .</code> no <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">docker-compose.yml</code> e apontando cada <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">dockerfile</code> separadamente, ambos os contêineres copiam a mesma fonte de verdade do contrato Protobuf.
+          </p>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 flex items-center justify-center font-bold">04</div>
+          <h3 class="text-lg font-bold">Ordem de Subida e Comandos Operacionais</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            O <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">depends_on</code> garante que o contêiner de inventário inicie antes do de pedidos. Além disso, o arquivo <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">lote-produtos.json</code> pode ser gerado no build do <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">servico-pedidos</code> com <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">RUN node scripts/generate-batch.js</code> para que a rota de batch funcione imediatamente.
+          </p>
+        </article>
+      </div>
+
+      <!-- Comandos de Terminal Prontos -->
+      <div class="rounded-2xl bg-slate-900 text-slate-100 p-5 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-cyan-300">Comandos de Implantação (Executar na raiz do repositório)</h3>
+          <button type="button" onclick="copyText('docker compose up --build\n# Para acompanhar logs:\ndocker compose logs -f\n# Para encerrar e remover os contêineres:\ndocker compose down')" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+            Copiar Comandos
+          </button>
+        </div>
+        <pre class="font-mono text-xs sm:text-sm text-slate-200 overflow-x-auto code-scroll"><code># 1. Construir as duas imagens separadas e subir toda a arquitetura
+docker compose up --build
+
+# 2. (Opcional) Rodar em segundo plano e acompanhar logs em tempo real
+docker compose up --build -d
+docker compose logs -f
+
+# 3. Encerrar e limpar contêineres e rede
+docker compose down</code></pre>
+      </div>
+    </section>
+
+    <!-- Seção 4: Validação no Postman e Checklist Interativo -->
+    <section id="testes" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Payloads Postman -->
+      <div class="lg:col-span-7 space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Validação End-to-End</span>
+          <h2 class="text-2xl font-bold mt-1">Requisições no Postman</h2>
+        </div>
+
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+          <!-- Abas Postman -->
+          <div class="flex flex-wrap gap-2" id="postman-tabs">
+            <button type="button" data-route="unary" class="pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">POST /orders</button>
+            <button type="button" data-route="server" class="pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">GET /orders/updates/:category</button>
+            <button type="button" data-route="client" class="pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">POST /orders/batch-update</button>
+            <button type="button" data-route="bidi" class="pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">POST /orders/live</button>
+          </div>
+
+          <div id="postman-content" class="space-y-3">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist Interativo (Persistido em localStorage) -->
+      <div class="lg:col-span-5 space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Acompanhamento</span>
+          <h2 class="text-2xl font-bold mt-1">Checklist da Atividade</h2>
+        </div>
+
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+          <div class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <ul id="checklist-items" class="space-y-2.5 text-sm">
+            <!-- Preenchido via JS -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 5: Referências Oficiais -->
+    <section id="referencias" class="space-y-4 pb-8">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Documentação &amp; Fontes</span>
+        <h2 class="text-2xl font-bold mt-1">Links de Referência</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="https://github.com/Engenharia-de-App-Web-Backend/lab-grpc" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Repositório Base</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">GitHub — lab-grpc</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Código inicial fornecido para a atividade prática.</p>
+        </a>
+
+        <a href="https://protobuf.dev/overview/" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Contrato &amp; Serialização</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Protocol Buffers — Overview</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Documentação oficial da sintaxe proto3 e mensagens.</p>
+        </a>
+
+        <a href="https://grpc.io/docs/languages/node/basics/" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Node.js gRPC</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">gRPC Basics — Node.js</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Guia oficial dos 4 padrões de comunicação em Node.js.</p>
+        </a>
+
+        <a href="https://learning.postman.com/docs/use/send-requests/protocols/grpc/grpc-request-interface" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Testes</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Testando gRPC no Postman</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Como invocar e inspecionar serviços gRPC diretamente no Postman.</p>
+        </a>
+
+        <a href="https://docs.docker.com/build/building/best-practices/" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Containerização</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Docker — Best Practices</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Boas práticas para criação de Dockerfiles e cache de camadas.</p>
+        </a>
+
+        <a href="https://docs.docker.com/compose/" target="_blank" rel="noopener noreferrer" class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 hover:border-indigo-500 transition shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Orquestração</div>
+          <div class="font-bold mt-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Docker Compose — Overview</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Configuração de redes internas, variáveis de ambiente e multi-serviços.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    Atividade Prática: Comunicação entre Microsserviços com gRPC, Node.js, Protobuf, Docker e Docker Compose.
+  </footer>
+
+  <!-- Script Principal da Página -->
+  <script>
+    // =========================================================================
+    // 1. DADOS DOS ARQUIVOS DA RESOLUÇÃO COMENTADA
+    // =========================================================================
+    const CODE_FILES = [
+      {
+        id: 'proto',
+        tabLabel: 'inventory.proto',
+        step: 'Contrato Compartilhado',
+        path: 'inventory.proto',
+        lang: 'protobuf',
+        subtitle: 'Define os 4 métodos RPC (Unary, Server Stream, Client Stream e Bidirectional) e suas mensagens.',
+        notes: [
+          '<strong>Server Streaming:</strong> <code>StreamRequest</code> recebe <code>category</code> e retorna um fluxo de <code>ProductUpdate</code>.',
+          '<strong>Client Streaming:</strong> a palavra-chave <code>stream</code> aparece apenas na entrada (<code>BatchUpdateRequest</code>).',
+          '<strong>Bidirectional:</strong> <code>stream</code> aparece tanto em <code>LiveOrderRequest</code> quanto em <code>LiveOrderResponse</code>.'
+        ],
+        code: `syntax = "proto3";
+
+package inventory;
+
+// Definição do serviço de Inventário cobrindo os 4 padrões oficiais do gRPC
+service InventoryService {
+  // 1. Comunicação Unary (1 request -> 1 response)
+  rpc CheckStock (StockRequest) returns (StockResponse);
+
+  // 2. Comunicação Server Streaming (1 request -> N responses)
+  rpc StreamProductUpdates (StreamRequest) returns (stream ProductUpdate);
+
+  // 3. Comunicação Client Streaming (N requests -> 1 response)
+  rpc UpdateStockBatch (stream BatchUpdateRequest) returns (BatchUpdateResponse);
+
+  // 4. Comunicação Bidirectional Streaming (N requests <-> N responses)
+  rpc ProcessLiveOrders (stream LiveOrderRequest) returns (stream LiveOrderResponse);
+}
+
+// --- Mensagens Unary ---
+message StockRequest {
+  string product_id = 1;
+}
+
+message StockResponse {
+  bool available = 1;
+  int32 quantity = 2;
+}
+
+// --- Mensagens Server Streaming ---
+message StreamRequest {
+  string category = 1;
+}
+
+message ProductUpdate {
+  string product_id = 1;
+  string status = 2;
+}
+
+// --- Mensagens Client Streaming ---
+message BatchUpdateRequest {
+  string product_id = 1;
+  string status = 2;
+  int32 quantity_added = 3;
+}
+
+message BatchUpdateResponse {
+  int32 total_processed = 1;
+  string message = 2;
+}
+
+// --- Mensagens Bidirectional Streaming ---
+message LiveOrderRequest {
+  string order_id = 1;
+  string product_id = 2;
+  int32 amount = 3;
+}
+
+message LiveOrderResponse {
+  string order_id = 1;
+  string status = 2;
+  string message = 3;
+}`
+      },
+      {
+        id: 'inventory-server',
+        tabLabel: 'inventario/server.js',
+        step: 'Passos 3, 4, 5 e 6',
+        path: 'servico-inventario/src/server.js',
+        lang: 'javascript',
+        subtitle: 'Servidor gRPC com os 4 handlers implementados e bind em 0.0.0.0:50051 para suporte ao Docker.',
+        notes: [
+          '<strong>StreamProductUpdates:</strong> já vem pronto no código base; recebe apenas <code>call</code>, envia eventos com <code>call.write()</code> e encerra com <code>call.end()</code>.',
+          '<strong>UpdateStockBatch (Client Stream):</strong> acumula os itens recebidos em <code>call.on(\'data\')</code> e só invoca o <code>callback</code> no evento <code>call.on(\'end\')</code>.',
+          '<strong>ProcessLiveOrders (Bidi):</strong> responde imediatamente a cada item com <code>call.write()</code> e fecha o canal com <code>call.end()</code> quando o cliente termina.',
+          '<strong>Docker:</strong> o bind usa <code>0.0.0.0:50051</code> para aceitar conexões de outros contêineres na rede <code>grpc-net</code>.'
+        ],
+        code: `const grpc = require('@grpc/grpc-js');
+const protoLoader = require('@grpc/proto-loader');
+const path = require('path');
+
+// Carrega o contrato compartilhado inventory.proto
+const PROTO_PATH = path.resolve(__dirname, '../../inventory.proto');
+const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+});
+const inventoryProto = grpc.loadPackageDefinition(packageDefinition).inventory;
+
+// =========================================================================
+// 1. UNARY RPC: CheckStock (1 request -> 1 response)
+// =========================================================================
+function checkStock(call, callback) {
+  const { product_id } = call.request;
+  console.log(\`[Inventário][Unary] Consultando estoque do produto: \${product_id}\`);
+
+  // Simulação de consulta em estoque
+  const quantity = product_id === '123' ? 10 : 0;
+  callback(null, {
+    available: quantity > 0,
+    quantity,
+  });
+}
+
+// =========================================================================
+// 2. SERVER STREAMING: StreamProductUpdates (1 request -> N responses)
+// (Handler já existente no código base — analisado no Passo 4.1)
+// =========================================================================
+function streamProductUpdates(call) {
+  const { category } = call.request;
+  console.log(\`[Inventário][Server Stream] Iniciando atualizações para categoria: \${category}\`);
+
+  const updates = [
+    { product_id: 'PROD-101', status: \`[\${category}] Em separação\` },
+    { product_id: 'PROD-102', status: \`[\${category}] Estoque reposto\` },
+    { product_id: 'PROD-103', status: \`[\${category}] Baixo estoque\` },
+  ];
+
+  let index = 0;
+  const interval = setInterval(() => {
+    if (index < updates.length) {
+      call.write(updates[index]);
+      index++;
+    } else {
+      clearInterval(interval);
+      call.end(); // Sinaliza ao cliente o fim da transmissão
+      console.log('[Inventário][Server Stream] Transmissão encerrada.');
+    }
+  }, 500);
+}
+
+// =========================================================================
+// 3. CLIENT STREAMING: UpdateStockBatch (N requests -> 1 response)
+// =========================================================================
+function updateStockBatch(call, callback) {
+  let totalProcessed = 0;
+
+  // Escuta cada item enviado pelo cliente em fluxo contínuo
+  call.on('data', (item) => {
+    totalProcessed++;
+    // Exemplo de log amostral para não poluir o terminal com 1.000 linhas
+    if (totalProcessed % 250 === 0) {
+      console.log(\`[Inventário][Client Stream] Processados \${totalProcessed} itens... Último: \${item.product_id}\`);
+    }
+  });
+
+  // Quando o cliente chamar call.end(), devolvemos o resumo consolidado
+  call.on('end', () => {
+    console.log(\`[Inventário][Client Stream] Lote finalizado. Total: \${totalProcessed}\`);
+    callback(null, {
+      total_processed: totalProcessed,
+      message: \`Lote processado com sucesso: \${totalProcessed} registros atualizados.\`,
+    });
+  });
+
+  call.on('error', (err) => {
+    console.error('[Inventário][Client Stream] Erro:', err);
+  });
+}
+
+// =========================================================================
+// 4. BIDIRECTIONAL STREAMING: ProcessLiveOrders (N requests <-> N responses)
+// =========================================================================
+function processLiveOrders(call) {
+  console.log('[Inventário][Bidi Stream] Canal bidirecional aberto.');
+
+  // Escuta pedidos em tempo real e responde imediatamente no mesmo canal
+  call.on('data', (order) => {
+    const aprovado = Math.random() <= 0.7; // 70% de chance de aprovação
+    const response = {
+      order_id: order.order_id,
+      status: aprovado ? 'APPROVED' : 'REJECTED',
+      message: aprovado
+        ? \`Pedido \${order.order_id} aprovado (\${order.amount}x do produto \${order.product_id}).\`
+        : \`Estoque insuficiente para o pedido \${order.order_id} (produto \${order.product_id}).\`,
+    };
+
+    console.log(\`[Inventário][Bidi Stream] \${response.order_id} -> \${response.status}\`);
+    call.write(response);
+  });
+
+  // Fecha o lado do servidor assim que o cliente encerrar o envio
+  call.on('end', () => {
+    console.log('[Inventário][Bidi Stream] Cliente encerrou envio. Fechando stream.');
+    call.end();
+  });
+
+  call.on('error', (err) => {
+    console.error('[Inventário][Bidi Stream] Erro:', err);
+  });
+}
+
+// Inicialização do servidor gRPC
+function main() {
+  const server = new grpc.Server();
+  server.addService(inventoryProto.InventoryService.service, {
+    CheckStock: checkStock,
+    StreamProductUpdates: streamProductUpdates,
+    UpdateStockBatch: updateStockBatch,
+    ProcessLiveOrders: processLiveOrders,
+  });
+
+  // 0.0.0.0 é obrigatório para aceitar conexões externas dentro do Docker
+  const address = '0.0.0.0:50051';
+  server.bindAsync(address, grpc.ServerCredentials.createInsecure(), (err, port) => {
+    if (err) {
+      console.error('Erro ao iniciar servidor gRPC:', err);
+      return;
+    }
+    console.log(\`[Inventário] Servidor gRPC escutando em \${address} (porta \${port})\`);
+  });
+}
+
+main();`
+      },
+      {
+        id: 'integration-service',
+        tabLabel: 'InventoryIntegrationService.js',
+        step: 'Passos 4, 5, 6 e 7',
+        path: 'servico-pedidos/src/services/InventoryIntegrationService.js',
+        lang: 'javascript',
+        subtitle: 'Encapsula o cliente gRPC em Promises limpas, isolando toda a complexidade de rede do Controller.',
+        notes: [
+          '<strong>Variável de Ambiente:</strong> usa <code>process.env.INVENTORY_SERVICE_URL || \'localhost:50051\'</code> para funcionar tanto localmente quanto no Docker Compose.',
+          '<strong>Client Streaming:</strong> lê <code>lote-produtos.json</code> com <code>fs.readFileSync</code>, itera com <code>for...of</code> enviando via <code>call.write()</code> e finaliza com <code>call.end()</code>.',
+          '<strong>Bidirectional:</strong> registra os listeners <code>data</code>, <code>end</code> e <code>error</code> antes de iniciar o loop de escrita.'
+        ],
+        code: `const grpc = require('@grpc/grpc-js');
+const protoLoader = require('@grpc/proto-loader');
+const path = require('path');
+const fs = require('fs');
+
+const PROTO_PATH = path.resolve(__dirname, '../../../inventory.proto');
+const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+});
+const inventoryProto = grpc.loadPackageDefinition(packageDefinition).inventory;
+
+class InventoryIntegrationService {
+  constructor() {
+    // Em Docker Compose, INVENTORY_SERVICE_URL será "servico-inventario:50051"
+    const inventoryUrl = process.env.INVENTORY_SERVICE_URL || 'localhost:50051';
+    this.client = new inventoryProto.InventoryService(
+      inventoryUrl,
+      grpc.credentials.createInsecure()
+    );
+  }
+
+  /**
+   * 1. UNARY RPC: verifica disponibilidade de estoque de um produto
+   */
+  async checkStock(productId) {
+    return new Promise((resolve, reject) => {
+      this.client.CheckStock({ product_id: productId }, (error, response) => {
+        if (error) {
+          console.error('[Service] Erro no CheckStock:', error);
+          return reject(new Error('Falha ao comunicar com o serviço de inventário'));
+        }
+        resolve(response);
+      });
+    });
+  }
+
+  /**
+   * 2. SERVER STREAMING: escuta múltiplas atualizações de uma categoria
+   */
+  async streamProductUpdates(category) {
+    return new Promise((resolve, reject) => {
+      const updates = [];
+      const call = this.client.StreamProductUpdates({ category });
+
+      call.on('data', (update) => {
+        console.log('[Service][Server Stream] Evento recebido:', update);
+        updates.push(update);
+      });
+
+      call.on('end', () => {
+        resolve(updates);
+      });
+
+      call.on('error', (error) => {
+        console.error('[Service][Server Stream] Erro:', error);
+        reject(new Error('Falha ao receber stream de atualizações'));
+      });
+    });
+  }
+
+  /**
+   * 3. CLIENT STREAMING: lê lote-produtos.json e envia 1.000 itens em fluxo contínuo
+   */
+  async updateStockBatch() {
+    const filePath = path.resolve(__dirname, '../../lote-produtos.json');
+    const rawData = fs.readFileSync(filePath, 'utf-8');
+    const products = JSON.parse(rawData);
+
+    return new Promise((resolve, reject) => {
+      // O callback é disparado quando o servidor conclui após nosso call.end()
+      const call = this.client.UpdateStockBatch((error, response) => {
+        if (error) {
+          console.error('[Service][Client Stream] Erro:', error);
+          return reject(new Error('Falha ao enviar lote de atualização de estoque'));
+        }
+        resolve(response);
+      });
+
+      // Envia cada produto do JSON individualmente pela stream
+      for (const product of products) {
+        call.write(product);
+      }
+
+      // Informa ao servidor que todos os registros foram enviados
+      call.end();
+    });
+  }
+
+  /**
+   * 4. BIDIRECTIONAL STREAMING: envia pedidos e coleta respostas em tempo real
+   */
+  async processLiveOrders(orders) {
+    return new Promise((resolve, reject) => {
+      const results = [];
+      const call = this.client.ProcessLiveOrders();
+
+      // Fica na escuta das respostas que chegam do servidor
+      call.on('data', (response) => {
+        console.log('[Service][Bidi Stream] Resposta recebida:', response);
+        results.push(response);
+      });
+
+      // Resolve a Promise quando o servidor fechar a stream
+      call.on('end', () => {
+        resolve(results);
+      });
+
+      call.on('error', (error) => {
+        console.error('[Service][Bidi Stream] Erro:', error);
+        reject(new Error('Falha no processamento bidirecional de pedidos'));
+      });
+
+      // Envia todos os pedidos recebidos
+      for (const order of orders) {
+        call.write(order);
+      }
+
+      // Sinaliza fim do envio pelo cliente
+      call.end();
+    });
+  }
+}
+
+module.exports = InventoryIntegrationService;`
+      },
+      {
+        id: 'order-controller',
+        tabLabel: 'OrderController.js',
+        step: 'Passos 4, 5 e 6',
+        path: 'servico-pedidos/src/interfaces/controllers/OrderController.js',
+        lang: 'javascript',
+        subtitle: 'Controlador HTTP completamente desacoplado do gRPC, utilizando Arrow Functions para preservar o escopo do this.',
+        notes: [
+          '<strong>Escopo do <code>this</code>:</strong> declarar os handlers como <em>Arrow Functions</em> garante que <code>this.inventoryService</code> continue acessível quando o Express invocar a rota.',
+          '<strong>Validação:</strong> no método <code>processLiveOrders</code>, validamos explicitamente <code>Array.isArray(orders)</code> antes de abrir a stream gRPC.'
+        ],
+        code: `const InventoryIntegrationService = require('../../services/InventoryIntegrationService');
+
+class OrderController {
+  constructor() {
+    this.inventoryService = new InventoryIntegrationService();
+  }
+
+  // POST /orders (Unary)
+  createOrder = async (req, res) => {
+    try {
+      const { productId, amount } = req.body;
+      const stock = await this.inventoryService.checkStock(productId);
+
+      if (!stock.available || stock.quantity < amount) {
+        return res.status(400).json({
+          message: 'Produto sem estoque suficiente.',
+          stock,
+        });
+      }
+
+      return res.status(201).json({
+        message: 'Pedido criado com sucesso!',
+        order: { productId, amount },
+        stock,
+      });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  };
+
+  // GET /orders/updates/:category (Server Streaming)
+  streamProductUpdates = async (req, res) => {
+    try {
+      const { category } = req.params;
+      const updates = await this.inventoryService.streamProductUpdates(category);
+
+      return res.status(200).json({
+        category,
+        total_updates: updates.length,
+        updates,
+      });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  };
+
+  // POST /orders/batch-update (Client Streaming)
+  updateStockBatch = async (req, res) => {
+    try {
+      const summary = await this.inventoryService.updateStockBatch();
+      return res.status(200).json(summary);
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  };
+
+  // POST /orders/live (Bidirectional Streaming)
+  processLiveOrders = async (req, res) => {
+    try {
+      const { orders } = req.body;
+
+      // Validação obrigatória de entrada
+      if (!Array.isArray(orders) || orders.length === 0) {
+        return res.status(400).json({
+          error: 'O campo "orders" deve ser um array não vazio de pedidos.',
+        });
+      }
+
+      const results = await this.inventoryService.processLiveOrders(orders);
+      return res.status(200).json({
+        total: results.length,
+        results,
+      });
+    } catch (error) {
+      return res.status(500).json({ error: error.message });
+    }
+  };
+}
+
+module.exports = OrderController;`
+      },
+      {
+        id: 'pedidos-server',
+        tabLabel: 'pedidos/server.js',
+        step: 'Passos 2, 4, 5 e 6',
+        path: 'servico-pedidos/src/server.js',
+        lang: 'javascript',
+        subtitle: 'Porta de entrada HTTP com Express registrando todas as 4 rotas REST.',
+        notes: [
+          '<strong>Middleware JSON:</strong> <code>app.use(express.json())</code> é essencial para ler os payloads enviados pelo Postman.',
+          '<strong>Porta configurável:</strong> utiliza <code>process.env.PORT || 3000</code>.'
+        ],
+        code: `const express = require('express');
+const OrderController = require('./interfaces/controllers/OrderController');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Habilita parsing de JSON no body das requisições
+app.use(express.json());
+
+// Instancia o controller (que encapsula o serviço gRPC)
+const orderController = new OrderController();
+
+// Rotas REST mapeadas para cada padrão gRPC
+app.post('/orders', orderController.createOrder);
+app.get('/orders/updates/:category', orderController.streamProductUpdates);
+app.post('/orders/batch-update', orderController.updateStockBatch);
+app.post('/orders/live', orderController.processLiveOrders);
+
+app.listen(PORT, () => {
+  console.log(\`[Pedidos] API REST rodando em http://localhost:\${PORT}\`);
+});`
+      },
+      {
+        id: 'dockerfile-inv',
+        tabLabel: 'inventario/Dockerfile',
+        step: 'Passo 7.2',
+        path: 'servico-inventario/Dockerfile',
+        lang: 'dockerfile',
+        subtitle: 'Imagem independente do Serviço de Inventário (build com contexto na raiz do repositório).',
+        notes: [
+          '<strong>Estrutura de diretórios:</strong> replicamos o layout <code>/app/inventory.proto</code> e <code>/app/servico-inventario/src/server.js</code> para que o <code>path.resolve(__dirname, \'../../inventory.proto\')</code> continue funcionando sem alterações.',
+          '<strong>Cache de camadas:</strong> copiamos <code>package*.json</code> e rodamos <code>npm install</code> antes de copiar o código-fonte.'
+        ],
+        code: `FROM node:20-alpine
+
+# Diretório raiz dentro do contêiner para manter o caminho relativo do .proto
+WORKDIR /app/servico-inventario
+
+# Copia apenas os manifestos primeiro para aproveitar o cache do Docker
+COPY servico-inventario/package*.json ./
+RUN npm install --omit=dev
+
+# Copia o contrato compartilhado para /app/inventory.proto
+COPY inventory.proto /app/inventory.proto
+
+# Copia o código-fonte do serviço de inventário
+COPY servico-inventario/src ./src
+
+# Documenta a porta gRPC
+EXPOSE 50051
+
+CMD ["node", "src/server.js"]`
+      },
+      {
+        id: 'dockerfile-ped',
+        tabLabel: 'pedidos/Dockerfile',
+        step: 'Passo 7.2',
+        path: 'servico-pedidos/Dockerfile',
+        lang: 'dockerfile',
+        subtitle: 'Imagem independente do Serviço de Pedidos, já gerando o lote mock de 1.000 produtos no build.',
+        notes: [
+          '<strong>Geração do lote:</strong> o comando <code>RUN node scripts/generate-batch.js</code> garante que <code>lote-produtos.json</code> já exista dentro da imagem ao subir o contêiner.',
+          '<strong>Contrato compartilhado:</strong> <code>inventory.proto</code> é copiado para <code>/app/inventory.proto</code>.'
+        ],
+        code: `FROM node:20-alpine
+
+WORKDIR /app/servico-pedidos
+
+# Instala dependências aproveitando cache de camadas
+COPY servico-pedidos/package*.json ./
+RUN npm install --omit=dev
+
+# Copia o contrato compartilhado para /app/inventory.proto
+COPY inventory.proto /app/inventory.proto
+
+# Copia código-fonte e scripts geradores
+COPY servico-pedidos/src ./src
+COPY servico-pedidos/scripts ./scripts
+
+# Gera o arquivo lote-produtos.json (1.000 registros) para o Client Streaming
+RUN node scripts/generate-batch.js
+
+# Documenta a porta HTTP do Express
+EXPOSE 3000
+
+CMD ["node", "src/server.js"]`
+      },
+      {
+        id: 'docker-compose',
+        tabLabel: 'docker-compose.yml',
+        step: 'Passo 7.3',
+        path: 'docker-compose.yml (e .dockerignore)',
+        lang: 'yaml',
+        subtitle: 'Orquestra os dois Dockerfiles na rede bridge grpc-net com descoberta automática por hostname.',
+        notes: [
+          '<strong>Contexto na raiz:</strong> <code>context: .</code> permite que ambos os Dockerfiles acessem <code>inventory.proto</code>.',
+          '<strong>DNS interno:</strong> <code>INVENTORY_SERVICE_URL=servico-inventario:50051</code> conecta o cliente gRPC ao servidor sem depender de IP fixo.',
+          '<strong>Dica:</strong> crie também um <code>.dockerignore</code> na raiz contendo <code>**/node_modules</code> e <code>.git</code> para acelerar o build.'
+        ],
+        code: `services:
+  servico-inventario:
+    build:
+      context: .
+      dockerfile: servico-inventario/Dockerfile
+    container_name: servico-inventario
+    ports:
+      - "50051:50051"
+    networks:
+      - grpc-net
+
+  servico-pedidos:
+    build:
+      context: .
+      dockerfile: servico-pedidos/Dockerfile
+    container_name: servico-pedidos
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - INVENTORY_SERVICE_URL=servico-inventario:50051
+    depends_on:
+      - servico-inventario
+    networks:
+      - grpc-net
+
+networks:
+  grpc-net:
+    driver: bridge
+
+# -------------------------------------------------------
+# Conteúdo recomendado para o arquivo .dockerignore (raiz):
+# **/node_modules
+# .git
+# .DS_Store
+# -------------------------------------------------------`
+      }
+    ];
+
+    // =========================================================================
+    // 2. DADOS DOS TESTES POSTMAN
+    // =========================================================================
+    const POSTMAN_ROUTES = {
+      unary: {
+        method: 'POST',
+        url: 'http://localhost:3000/orders',
+        badge: 'Unary RPC — CheckStock',
+        body: `{\n  "productId": "123",\n  "amount": 2\n}`,
+        response: `{\n  "message": "Pedido criado com sucesso!",\n  "order": { "productId": "123", "amount": 2 },\n  "stock": { "available": true, "quantity": 10 }\n}`
+      },
+      server: {
+        method: 'GET',
+        url: 'http://localhost:3000/orders/updates/eletronicos',
+        badge: 'Server Streaming — StreamProductUpdates',
+        body: null,
+        response: `{\n  "category": "eletronicos",\n  "total_updates": 3,\n  "updates": [\n    { "product_id": "PROD-101", "status": "[eletronicos] Em separação" },\n    { "product_id": "PROD-102", "status": "[eletronicos] Estoque reposto" },\n    { "product_id": "PROD-103", "status": "[eletronicos] Baixo estoque" }\n  ]\n}`
+      },
+      client: {
+        method: 'POST',
+        url: 'http://localhost:3000/orders/batch-update',
+        badge: 'Client Streaming — UpdateStockBatch',
+        body: '// Nenhum payload necessário (lê lote-produtos.json com 1.000 itens)',
+        response: `{\n  "total_processed": 1000,\n  "message": "Lote processado com sucesso: 1000 registros atualizados."\n}`
+      },
+      bidi: {
+        method: 'POST',
+        url: 'http://localhost:3000/orders/live',
+        badge: 'Bidirectional Streaming — ProcessLiveOrders',
+        body: `{\n  "orders": [\n    { "order_id": "ORD-01", "product_id": "123", "amount": 2 },\n    { "order_id": "ORD-02", "product_id": "456", "amount": 5 },\n    { "order_id": "ORD-03", "product_id": "789", "amount": 1 }\n  ]\n}`,
+        response: `{\n  "total": 3,\n  "results": [\n    { "order_id": "ORD-01", "status": "APPROVED", "message": "Pedido ORD-01 aprovado..." },\n    { "order_id": "ORD-02", "status": "REJECTED", "message": "Estoque insuficiente..." },\n    { "order_id": "ORD-03", "status": "APPROVED", "message": "Pedido ORD-03 aprovado..." }\n  ]\n}`
+      }
+    };
+
+    // =========================================================================
+    // 3. CHECKLIST DOS 7 PASSOS
+    // =========================================================================
+    const CHECKLIST_STEPS = [
+      'Passo 1: Clonar repositório e instalar dependências npm',
+      'Passo 2: Criar Express em servico-pedidos/src/server.js',
+      'Passo 3: Validar fluxo Unary (POST /orders)',
+      'Passo 4: Consumir Server Streaming (GET /orders/updates/:category)',
+      'Passo 5: Implementar Client Streaming (POST /orders/batch-update)',
+      'Passo 6: Implementar Bidirectional Streaming (POST /orders/live)',
+      'Passo 7: Subir ambos via Dockerfile + docker-compose.yml'
+    ];
+
+    // =========================================================================
+    // 4. UTILITÁRIOS (TOAST E CÓPIA SEGURA EM IFRAMES)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    // Usa document.execCommand('copy') para compatibilidade garantida em iframes
+    function copyText(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Copiado para a área de transferência!');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.');
+      }
+    }
+
+    // =========================================================================
+    // 5. ALTERNÂNCIA DE TEMA (LIGHT / DARK)
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById('theme-toggle');
+    const iconSun = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+
+    function applyTheme(isDark) {
+      htmlEl.classList.toggle('dark', isDark);
+      iconSun.classList.toggle('hidden', !isDark);
+      iconMoon.classList.toggle('hidden', isDark);
+    }
+
+    const savedTheme = localStorage.getItem('lab-grpc-theme');
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark);
+
+    themeToggle.addEventListener('click', () => {
+      const nextDark = !htmlEl.classList.contains('dark');
+      applyTheme(nextDark);
+      localStorage.setItem('lab-grpc-theme', nextDark ? 'dark' : 'light');
+    });
+
+    // =========================================================================
+    // 6. EXPLORADOR DE ARQUIVOS DE CÓDIGO
+    // =========================================================================
+    let currentFileId = CODE_FILES[0].id;
+    const fileTabsEl = document.getElementById('file-tabs');
+    const activeStepEl = document.getElementById('active-file-step');
+    const activePathEl = document.getElementById('active-file-path');
+    const activeSubtitleEl = document.getElementById('active-file-subtitle');
+    const activeNotesEl = document.getElementById('active-file-notes');
+    const activeLangEl = document.getElementById('active-file-lang');
+    const activeLinesEl = document.getElementById('active-file-lines');
+    const activeCodeEl = document.getElementById('active-file-code');
+
+    function renderFileTabs() {
+      fileTabsEl.innerHTML = '';
+      CODE_FILES.forEach((file) => {
+        const isActive = file.id === currentFileId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = file.tabLabel;
+        btn.className = isActive
+          ? 'px-3.5 py-2 rounded-xl text-xs font-mono font-semibold whitespace-nowrap bg-indigo-600 text-white shadow-sm transition'
+          : 'px-3.5 py-2 rounded-xl text-xs font-mono font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition';
+        btn.addEventListener('click', () => {
+          currentFileId = file.id;
+          renderFileTabs();
+          renderActiveFile();
+        });
+        fileTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderActiveFile() {
+      const file = CODE_FILES.find((f) => f.id === currentFileId);
+      if (!file) return;
+      activeStepEl.textContent = file.step;
+      activePathEl.textContent = file.path;
+      activeSubtitleEl.textContent = file.subtitle;
+      activeLangEl.textContent = file.lang;
+      activeLinesEl.textContent = `${file.code.split('\n').length} linhas`;
+      activeCodeEl.textContent = file.code;
+
+      activeNotesEl.innerHTML = `
+        <div class="font-semibold text-indigo-900 dark:text-indigo-200">Pontos-chave deste arquivo:</div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-700 dark:text-slate-300">
+          ${file.notes.map((n) => `<li>${n}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    document.getElementById('copy-code-btn').addEventListener('click', () => {
+      const file = CODE_FILES.find((f) => f.id === currentFileId);
+      if (file) copyText(file.code);
+    });
+
+    renderFileTabs();
+    renderActiveFile();
+
+    // =========================================================================
+    // 7. SIMULADOR INTERATIVO DOS 4 PADRÕES gRPC
+    // =========================================================================
+    const SIM_CONFIG = {
+      unary: {
+        route: 'POST /orders',
+        arrow: 'CheckStock({ product_id: "123" })',
+        ret: 'StockResponse { available, quantity }',
+        desc: 'Envia 1 requisição com product_id e aguarda 1 resposta única com disponibilidade e quantidade.',
+        steps: [
+          { delay: 250, node: 'node-client', text: '[HTTP] POST /orders -> { "productId": "123", "amount": 2 }', color: 'text-sky-400' },
+          { delay: 650, node: 'node-pedidos', text: '[Pedidos] OrderController -> InventoryIntegrationService.checkStock("123")', color: 'text-indigo-400' },
+          { delay: 1100, node: 'node-inventario', text: '[Inventário] CheckStock recebido via gRPC (:50051) -> available: true, quantity: 10', color: 'text-emerald-400' },
+          { delay: 1550, node: 'node-client', text: '[HTTP 201] Resposta entregue ao Postman: Pedido criado com sucesso!', color: 'text-amber-300' }
+        ]
+      },
+      server: {
+        route: 'GET /orders/updates/eletronicos',
+        arrow: 'StreamProductUpdates({ category: "eletronicos" })',
+        ret: 'stream ProductUpdate',
+        desc: 'Envia 1 categoria e recebe múltiplos eventos contínuos do servidor via call.on("data") até call.on("end").',
+        steps: [
+          { delay: 200, node: 'node-client', text: '[HTTP] GET /orders/updates/eletronicos', color: 'text-sky-400' },
+          { delay: 550, node: 'node-pedidos', text: '[Pedidos] Abrindo Server Stream com { category: "eletronicos" }', color: 'text-indigo-400' },
+          { delay: 950, node: 'node-inventario', text: '[Inventário] call.write({ product_id: "PROD-101", status: "Em separação" })', color: 'text-emerald-400' },
+          { delay: 1400, node: 'node-inventario', text: '[Inventário] call.write({ product_id: "PROD-102", status: "Estoque reposto" })', color: 'text-emerald-400' },
+          { delay: 1850, node: 'node-inventario', text: '[Inventário] call.write({ product_id: "PROD-103", status: "Baixo estoque" }) + call.end()', color: 'text-emerald-400' },
+          { delay: 2250, node: 'node-client', text: '[HTTP 200] Stream concluída! 3 eventos retornados em JSON.', color: 'text-amber-300' }
+        ]
+      },
+      client: {
+        route: 'POST /orders/batch-update',
+        arrow: 'stream BatchUpdateRequest (1.000 itens)',
+        ret: 'BatchUpdateResponse',
+        desc: 'Lê lote-produtos.json com fs, envia 1.000 itens via call.write() e recebe 1 resumo consolidado após call.end().',
+        steps: [
+          { delay: 200, node: 'node-client', text: '[HTTP] POST /orders/batch-update', color: 'text-sky-400' },
+          { delay: 550, node: 'node-pedidos', text: '[Pedidos] Lendo lote-produtos.json (1.000 registros)...', color: 'text-indigo-400' },
+          { delay: 950, node: 'node-pedidos', text: '[Pedidos] call.write() -> itens 1..500 enviados em fluxo contínuo', color: 'text-indigo-300' },
+          { delay: 1400, node: 'node-pedidos', text: '[Pedidos] call.write() -> itens 501..1000 enviados + call.end()', color: 'text-indigo-300' },
+          { delay: 1850, node: 'node-inventario', text: '[Inventário] call.on("end") -> callback({ total_processed: 1000, message: "Lote processado..." })', color: 'text-emerald-400' },
+          { delay: 2250, node: 'node-client', text: '[HTTP 200] Resumo consolidado entregue ao Postman.', color: 'text-amber-300' }
+        ]
+      },
+      bidi: {
+        route: 'POST /orders/live',
+        arrow: 'stream LiveOrderRequest ⇄ stream LiveOrderResponse',
+        ret: 'Respostas individuais em tempo real',
+        desc: 'Cliente e servidor enviam e recebem mensagens simultaneamente na mesma conexão aberta até ambos chamarem call.end().',
+        steps: [
+          { delay: 200, node: 'node-client', text: '[HTTP] POST /orders/live -> 3 pedidos no array "orders"', color: 'text-sky-400' },
+          { delay: 550, node: 'node-pedidos', text: '[Pedidos] -> call.write(ORD-01)', color: 'text-indigo-400' },
+          { delay: 850, node: 'node-inventario', text: '[Inventário] <- call.write({ order_id: "ORD-01", status: "APPROVED" })', color: 'text-emerald-400' },
+          { delay: 1150, node: 'node-pedidos', text: '[Pedidos] -> call.write(ORD-02)', color: 'text-indigo-400' },
+          { delay: 1450, node: 'node-inventario', text: '[Inventário] <- call.write({ order_id: "ORD-02", status: "REJECTED" })', color: 'text-rose-400' },
+          { delay: 1750, node: 'node-pedidos', text: '[Pedidos] -> call.write(ORD-03) + call.end()', color: 'text-indigo-400' },
+          { delay: 2050, node: 'node-inventario', text: '[Inventário] <- call.write({ order_id: "ORD-03", status: "APPROVED" }) + call.end()', color: 'text-emerald-400' },
+          { delay: 2400, node: 'node-client', text: '[HTTP 200] Array com os 3 resultados retornado ao Postman.', color: 'text-amber-300' }
+        ]
+      }
+    };
+
+    let activePattern = 'unary';
+    let simTimeouts = [];
+    const simConsole = document.getElementById('sim-console');
+
+    function clearSimHighlights() {
+      ['node-client', 'node-pedidos', 'node-inventario'].forEach((id) => {
+        document.getElementById(id).classList.remove('ring-2', 'ring-indigo-500', 'animate-flow');
+      });
+    }
+
+    function selectSimPattern(pattern) {
+      activePattern = pattern;
+      simTimeouts.forEach(clearTimeout);
+      simTimeouts = [];
+      clearSimHighlights();
+
+      document.querySelectorAll('.sim-btn').forEach((btn) => {
+        const selected = btn.dataset.pattern === pattern;
+        btn.classList.toggle('border-2', selected);
+        btn.classList.toggle('border-indigo-600', selected);
+        btn.classList.toggle('bg-indigo-50', selected);
+        btn.classList.toggle('dark:bg-indigo-950/50', selected);
+        btn.classList.toggle('border', !selected);
+        btn.classList.toggle('border-slate-200', !selected);
+        btn.classList.toggle('dark:border-slate-700', !selected);
+      });
+
+      const cfg = SIM_CONFIG[pattern];
+      document.getElementById('sim-http-route').textContent = cfg.route;
+      document.getElementById('sim-arrow-label').textContent = cfg.arrow;
+      document.getElementById('sim-proto-return').textContent = cfg.ret;
+      document.getElementById('sim-description').textContent = cfg.desc;
+    }
+
+    document.querySelectorAll('.sim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => selectSimPattern(btn.dataset.pattern));
+    });
+
+    document.getElementById('run-sim-btn').addEventListener('click', () => {
+      simTimeouts.forEach(clearTimeout);
+      simTimeouts = [];
+      clearSimHighlights();
+      simConsole.innerHTML = '';
+
+      const cfg = SIM_CONFIG[activePattern];
+      cfg.steps.forEach((step, idx) => {
+        const t = setTimeout(() => {
+          clearSimHighlights();
+          const nodeEl = document.getElementById(step.node);
+          if (nodeEl) nodeEl.classList.add('ring-2', 'ring-indigo-500', 'animate-flow');
+
+          const line = document.createElement('div');
+          line.className = step.color;
+          line.textContent = step.text;
+          simConsole.appendChild(line);
+          simConsole.scrollTop = simConsole.scrollHeight;
+
+          if (idx === cfg.steps.length - 1) {
+            setTimeout(clearSimHighlights, 800);
+          }
+        }, step.delay);
+        simTimeouts.push(t);
+      });
+    });
+
+    document.getElementById('clear-sim-btn').addEventListener('click', () => {
+      simTimeouts.forEach(clearTimeout);
+      clearSimHighlights();
+      simConsole.innerHTML = '<div class="text-slate-500">// Console limpo. Clique em "▶ Simular Chamada" para executar novamente.</div>';
+    });
+
+    // =========================================================================
+    // 8. ABAS DO POSTMAN
+    // =========================================================================
+    const postmanContent = document.getElementById('postman-content');
+
+    function renderPostmanTab(routeKey) {
+      const r = POSTMAN_ROUTES[routeKey];
+      document.querySelectorAll('.pm-tab').forEach((btn) => {
+        const active = btn.dataset.route === routeKey;
+        btn.className = active
+          ? 'pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'pm-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+      });
+
+      const methodColor = r.method === 'GET'
+        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+        : 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300';
+
+      postmanContent.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${methodColor}">${r.method}</span>
+            <code class="font-mono text-xs sm:text-sm truncate">${r.url}</code>
+          </div>
+          <span class="text-xs font-medium text-indigo-600 dark:text-indigo-400">${r.badge}</span>
+        </div>
+
+        ${r.body ? `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span>Body (JSON)</span>
+            <button type="button" id="copy-pm-body" class="text-indigo-600 dark:text-indigo-400 hover:underline">Copiar JSON</button>
+          </div>
+          <pre class="rounded-xl bg-slate-950 text-slate-100 p-3.5 text-xs font-mono overflow-x-auto code-scroll"><code>${r.body}</code></pre>
+        </div>` : ''}
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-slate-500">Resposta Esperada</div>
+          <pre class="rounded-xl bg-slate-950 text-emerald-300 p-3.5 text-xs font-mono overflow-x-auto code-scroll"><code>${r.response}</code></pre>
+        </div>
+      `;
+
+      const copyBtn = document.getElementById('copy-pm-body');
+      if (copyBtn && r.body) {
+        copyBtn.addEventListener('click', () => copyText(r.body));
+      }
+    }
+
+    document.querySelectorAll('.pm-tab').forEach((btn) => {
+      btn.addEventListener('click', () => renderPostmanTab(btn.dataset.route));
+    });
+    renderPostmanTab('unary');
+
+    // =========================================================================
+    // 9. CHECKLIST INTERATIVO COM LOCALSTORAGE
+    // =========================================================================
+    const checklistEl = document.getElementById('checklist-items');
+    const progressBar = document.getElementById('progress-bar');
+    const progressBadge = document.getElementById('progress-badge');
+
+    let checkedState = [];
+    try {
+      checkedState = JSON.parse(localStorage.getItem('lab-grpc-checklist') || '[]');
+    } catch {
+      checkedState = [];
+    }
+
+    function renderChecklist() {
+      checklistEl.innerHTML = '';
+      CHECKLIST_STEPS.forEach((label, index) => {
+        const isChecked = checkedState.includes(index);
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer';
+        li.innerHTML = `
+          <input type="checkbox" id="step-${index}" ${isChecked ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0" />
+          <label for="step-${index}" class="cursor-pointer select-none ${isChecked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}">${label}</label>
+        `;
+        li.addEventListener('click', (e) => {
+          if (e.target.tagName !== 'INPUT') {
+            const cb = li.querySelector('input');
+            cb.checked = !cb.checked;
+          }
+          const cb = li.querySelector('input');
+          if (cb.checked) {
+            if (!checkedState.includes(index)) checkedState.push(index);
+          } else {
+            checkedState = checkedState.filter((i) => i !== index);
+          }
+          localStorage.setItem('lab-grpc-checklist', JSON.stringify(checkedState));
+          renderChecklist();
+        });
+        checklistEl.appendChild(li);
+      });
+
+      const pct = Math.round((checkedState.length / CHECKLIST_STEPS.length) * 100);
+      progressBar.style.width = `${pct}%`;
+      progressBadge.textContent = `${checkedState.length}/${CHECKLIST_STEPS.length} concluídos`;
+    }
+
+    renderChecklist();
+  </script>
+</body>
+</html>
