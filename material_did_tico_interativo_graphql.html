@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphQL — Material Didático Interativo | Engenharia Web Backend</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes Google: Inter e JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Configuração do Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gql: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            500: '#e10098',
+                            600: '#c00081',
+                            700: '#9d006a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilização sutil da barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* Destaque interativo para tokens do SDL */
+        .sdl-token {
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border-radius: 4px;
+            padding: 1px 4px;
+            border-bottom: 1px dashed rgba(225, 0, 152, 0.5);
+        }
+        .sdl-token:hover, .sdl-token.active {
+            background-color: rgba(225, 0, 152, 0.2);
+            color: #ff66c4;
+            border-bottom-color: #e10098;
+        }
+        .code-scroll {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 font-sans antialiased transition-colors duration-200">
+
+    <!-- Barra Superior Mobile -->
+    <header class="lg:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gql-500 flex items-center justify-center text-white font-bold shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                    <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                </svg>
+            </div>
+            <span class="font-bold text-slate-900 dark:text-white tracking-tight">GraphQL Backend</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="theme-toggle-mobile" aria-label="Alternar tema" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            </button>
+            <button id="mobile-menu-btn" aria-label="Abrir menu" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Menu Mobile Drawer -->
+    <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+        <div id="mobile-drawer-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <aside class="fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center justify-between mb-6">
+                    <span class="font-bold text-lg text-slate-900 dark:text-white">Sumário da Aula</span>
+                    <button id="mobile-close-btn" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <nav class="space-y-1.5" id="mobile-nav-links">
+                    <a href="#introducao" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">1. Paradigmas: REST, gRPC e GraphQL</a>
+                    <a href="#sdl" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">2. SDL e Sistema de Tipos</a>
+                    <a href="#execucao" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">3. Execução, Resolvers e HTTP</a>
+                    <a href="#n-mais-um" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">4. Problema N+1 e DataLoader</a>
+                    <a href="#producao" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">5. Caching, Segurança e Evolução</a>
+                    <a href="#referencias" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">6. Referências Bibliográficas</a>
+                </nav>
+            </div>
+            <div class="pt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                Engenharia de Aplicações Web Backend
+            </div>
+        </aside>
+    </div>
+
+    <div class="max-w-7xl mx-auto flex">
+        <!-- Sidebar Desktop Fixa -->
+        <aside class="hidden lg:flex lg:flex-col w-72 shrink-0 sticky top-0 h-screen border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6 justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-xl bg-gql-500 flex items-center justify-center text-white shadow-md shadow-gql-500/20">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                            <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-slate-900 dark:text-white leading-tight">APIs com GraphQL</h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Engenharia Web Backend</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">
+                    Módulos Conceituais
+                </div>
+                <nav class="space-y-1" id="desktop-nav">
+                    <a href="#introducao" data-section="introducao" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">1</span>
+                        <span>REST, gRPC e GraphQL</span>
+                    </a>
+                    <a href="#sdl" data-section="sdl" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">2</span>
+                        <span>SDL e Sistema de Tipos</span>
+                    </a>
+                    <a href="#execucao" data-section="execucao" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">3</span>
+                        <span>Execução e Resolvers</span>
+                    </a>
+                    <a href="#n-mais-um" data-section="n-mais-um" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">4</span>
+                        <span>Problema N+1 e DataLoader</span>
+                    </a>
+                    <a href="#producao" data-section="producao" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">5</span>
+                        <span>Caching, Segurança e Evolução</span>
+                    </a>
+                    <a href="#referencias" data-section="referencias" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">6</span>
+                        <span>Referências</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <button id="theme-toggle-desktop" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <span id="theme-label">Alternar Tema</span>
+                    </span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-white dark:bg-slate-900 shadow-sm">UI</span>
+                </button>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
+                    Material teórico-interativo desenvolvido para estudantes com base prévia em REST e gRPC.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-20">
+
+            <!-- Hero / Cabeçalho -->
+            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950 text-white p-8 sm:p-10 shadow-xl border border-slate-800">
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gql-500/20 border border-gql-500/40 text-fuchsia-300 text-xs font-semibold mb-4">
+                        <span>Engenharia de Aplicações Web Backend</span>
+                        <span>•</span>
+                        <span>Guia Interativo</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+                        Arquitetura e Engenharia de APIs com <span class="text-gql-500">GraphQL</span>
+                    </h2>
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6">
+                        Uma jornada técnica aprofundada sobre modelagem de grafos de dados, execução orientada a resolvers, otimização de consultas e engenharia de produção — construída sobre a sua base prévia em <strong>REST</strong> e <strong>gRPC</strong>.
+                    </p>
+                    <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-300">
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">Pré-requisito: HTTP & REST</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">Pré-requisito: gRPC & Protobuf</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">5 Simuladores Interativos</span>
+                    </div>
+                </div>
+                <!-- Decoração geométrica SVG -->
+                <svg class="hidden md:block absolute -right-12 -bottom-12 w-72 h-72 text-gql-500/10" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="50 5 90 27.5 90 72.5 50 95 10 72.5 10 27.5 50 5"></polygon>
+                    <line x1="50" y1="5" x2="90" y2="72.5"></line>
+                    <line x1="90" y1="72.5" x2="10" y2="72.5"></line>
+                    <line x1="10" y1="72.5" x2="50" y2="5"></line>
+                </svg>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 1: PARADIGMAS (REST, gRPC, GraphQL) -->
+            <!-- ===================================================================== -->
+            <section id="introducao" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 01</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Ancoragem Arquitetural: REST, gRPC e GraphQL</h3>
+                </div>
+
+                <div class="space-y-4 text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p>
+                        O <strong>GraphQL</strong> foi concebido internamente no Facebook em 2012 e liberado como especificação aberta em 2015 (hoje mantido pela <em>GraphQL Foundation</em>). Diferente de um banco de dados ou framework, o GraphQL é simultaneamente uma <strong>linguagem de consulta (query language)</strong> para APIs e um <strong>ambiente de execução (runtime)</strong> no servidor capaz de responder a essas consultas a partir de um sistema de tipos formalmente definido.
+                    </p>
+                    <p>
+                        Para compreender por que o GraphQL surgiu, é fundamental analisar as limitações estruturais encontradas em arquiteturas <strong>REST</strong> e <strong>gRPC</strong> quando expostas a múltiplos clientes heterogêneos (aplicativos móveis com redes móveis instáveis, SPAs web ricas e dispositivos IoT):
+                    </p>
+                </div>
+
+                <!-- Cards Conceituais Detalhados -->
+                <div class="grid md:grid-cols-3 gap-5">
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold">REST</span>
+                            <span class="text-xs text-slate-400">Orientado a Recursos</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Dores de Granularidade</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            No REST, o servidor define a estrutura fixa da representação de cada recurso (ex: <code class="font-mono text-xs">/alunos/42</code>). Isso gera dois fenômenos clássicos: <strong>Over-fetching</strong> (baixar 30 atributos quando a tela mobile precisa apenas do nome) e <strong>Under-fetching</strong> (precisar encadear múltiplas requisições HTTP para buscar recursos relacionados, elevando a latência de rede).
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">gRPC</span>
+                            <span class="text-xs text-slate-400">Orientado a Procedimentos</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Rígido para Clientes Públicos</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            O gRPC brilha na comunicação interna entre microsserviços graças ao <strong>HTTP/2</strong>, streaming bidirecional e serialização binária via <strong>Protocol Buffers</strong>. Contudo, os contratos <code class="font-mono text-xs">.proto</code> acoplam fortemente o formato da resposta ao procedimento chamado e exigem proxies (como gRPC-Web) para navegadores, sendo pouco flexível para consultas ad-hoc de UIs.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-gql-500/30 dark:border-gql-500/40 shadow-sm ring-1 ring-gql-500/10">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 rounded-md bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">GraphQL</span>
+                            <span class="text-xs text-slate-400">Orientado a Grafo</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white mb-2">Inversão do Controle do Payload</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            O servidor expõe um <strong>grafo tipado</strong> de possibilidades (Schema), e o cliente declara exatamente qual subgrafo deseja receber em uma <strong>única requisição</strong>. Atua frequentemente como camada de agregação (<em>Backend for Frontend — BFF</em>) que consome serviços internos em REST ou gRPC.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Simulador Interativo 1: Comparador de Tráfego -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-gql-500">Simulador Interativo 01</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white">Comparador de Tráfego: Painel do Aluno</h4>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-950 p-1" role="tablist">
+                            <button onclick="setTrafficMode('rest')" id="btn-mode-rest" class="traffic-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">REST</button>
+                            <button onclick="setTrafficMode('grpc')" id="btn-mode-grpc" class="traffic-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">gRPC</button>
+                            <button onclick="setTrafficMode('graphql')" id="btn-mode-graphql" class="traffic-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">GraphQL</button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <!-- Coluna Esquerda: Controles / Requisição -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div id="traffic-description" class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700/60">
+                                <!-- Preenchido via JS -->
+                            </div>
+
+                            <!-- Controles específicos do GraphQL -->
+                            <div id="gql-field-selector" class="hidden space-y-2 p-4 rounded-xl bg-gql-50/60 dark:bg-gql-500/10 border border-gql-500/20">
+                                <p class="text-xs font-bold text-gql-600 dark:text-fuchsia-300 uppercase tracking-wider mb-2">Selecione os campos desejados pelo cliente:</p>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" class="gql-chk rounded accent-gql-500" value="nome" checked disabled>
+                                    <span class="font-mono text-xs">aluno.nome</span> <span class="text-xs text-slate-400">(obrigatório na demo)</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" class="gql-chk rounded accent-gql-500" value="email">
+                                    <span class="font-mono text-xs">aluno.email</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" class="gql-chk rounded accent-gql-500" value="matriculas" checked>
+                                    <span class="font-mono text-xs">aluno.matriculas { nota }</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="checkbox" class="gql-chk rounded accent-gql-500" value="disciplina" checked>
+                                    <span class="font-mono text-xs">...disciplina { titulo }</span>
+                                </label>
+                            </div>
+
+                            <!-- Métricas -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="text-xs text-slate-500">Viagens de Rede (RTT)</div>
+                                    <div id="metric-rtt" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">3</div>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                    <div class="text-xs text-slate-500">Payload Trafegado</div>
+                                    <div id="metric-bytes" class="text-2xl font-extrabold text-gql-500 mt-0.5">0 B</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coluna Direita: Código da Requisição e Resposta -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Requisição(ões) Enviada(s)</div>
+                                <pre id="traffic-request" class="code-scroll p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed border border-slate-800"></pre>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Resposta Recebida no Cliente</div>
+                                <pre id="traffic-response" class="code-scroll p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-800 max-h-60 overflow-y-auto"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabela Comparativa Completa -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3.5 font-bold">Dimensão Arquitetural</th>
+                                <th class="px-5 py-3.5 font-bold">REST</th>
+                                <th class="px-5 py-3.5 font-bold">gRPC</th>
+                                <th class="px-5 py-3.5 font-bold text-gql-600 dark:text-fuchsia-400">GraphQL</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-600 dark:text-slate-300">
+                            <tr>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">Abstração Central</td>
+                                <td class="px-5 py-3.5">Recurso identificável por URI</td>
+                                <td class="px-5 py-3.5">Serviço e Método Remoto (RPC)</td>
+                                <td class="px-5 py-3.5">Grafo de Dados Tipado (Schema)</td>
+                            </tr>
+                            <tr>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">Contrato e Tipagem</td>
+                                <td class="px-5 py-3.5">Opcional (OpenAPI / Swagger)</td>
+                                <td class="px-5 py-3.5">Obrigatório e estrito (<code class="font-mono text-xs">.proto</code>)</td>
+                                <td class="px-5 py-3.5">Obrigatório, estrito e introspectivo (SDL)</td>
+                            </tr>
+                            <tr>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">Serialização / Transporte</td>
+                                <td class="px-5 py-3.5">JSON/XML sobre HTTP/1.1 ou 2</td>
+                                <td class="px-5 py-3.5">Binário (Protobuf) sobre HTTP/2</td>
+                                <td class="px-5 py-3.5">JSON sobre HTTP (geralmente <code class="font-mono text-xs">POST /graphql</code>)</td>
+                            </tr>
+                            <tr>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">Cache HTTP (CDN/Proxy)</td>
+                                <td class="px-5 py-3.5">Nativo e maduro (<code class="font-mono text-xs">ETag</code>, <code class="font-mono text-xs">GET</code>)</td>
+                                <td class="px-5 py-3.5">Não nativo no protocolo</td>
+                                <td class="px-5 py-3.5">Requer Persisted Queries ou cache no cliente</td>
+                            </tr>
+                            <tr>
+                                <td class="px-5 py-3.5 font-semibold text-slate-900 dark:text-white">Cenário Ideal</td>
+                                <td class="px-5 py-3.5">APIs públicas, CRUDs, alto cache</td>
+                                <td class="px-5 py-3.5">Microsserviços internos, baixa latência</td>
+                                <td class="px-5 py-3.5">BFFs, dados relacionais, clientes variados</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 2: SDL E SISTEMA DE TIPOS -->
+            <!-- ===================================================================== -->
+            <section id="sdl" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 02</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Schema Definition Language (SDL) e Sistema de Tipos</h3>
+                </div>
+
+                <div class="space-y-4 text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p>
+                        Assim como o arquivo <code class="font-mono text-xs bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">.proto</code> no gRPC estabelece um contrato rigoroso entre cliente e servidor, o GraphQL utiliza a <strong>Schema Definition Language (SDL)</strong>. Esse contrato define exatamente quais tipos existem, como eles se conectam em grafo e quais operações são permitidas.
+                    </p>
+                    <p>
+                        No desenvolvimento backend, existem duas abordagens principais para construir esse contrato:
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-4 my-4">
+                        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-1.5">Schema-First (Contrato Primeiro)</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                A equipe escreve o arquivo <code class="font-mono text-xs">.graphql</code> em SDL primeiro. Ele atua como fonte única de verdade (<em>Single Source of Truth</em>) para frontend e backend trabalharem em paralelo, gerando tipos TypeScript/Java/Go automaticamente a partir do schema.
+                            </p>
+                        </div>
+                        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-1.5">Code-First (Código Primeiro)</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                O schema é gerado programaticamente a partir de classes, decoradores ou builders na linguagem do servidor (ex: NestJS, Pothos, Strawberry/Python). Evita duplicação entre definição SDL e tipagem da linguagem, mas acopla o contrato à stack do backend.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulador Interativo 2: Explorador de SDL -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gql-500">Explorador Interativo 02</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Anatomia do SDL — Clique nos elementos destacados para inspecionar</h4>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6 items-start">
+                        <!-- Bloco SDL Interativo -->
+                        <div class="lg:col-span-7">
+                            <pre class="code-scroll p-5 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs sm:text-sm leading-7 border border-slate-800"><span class="text-slate-500"># Enumeração de valores fechados</span>
+<span class="sdl-token active" data-key="enum">enum StatusMatricula</span> {
+  ATIVA
+  TRANCADA
+  CONCLUIDA
+}
+
+<span class="text-slate-500"># Interface polimórfica</span>
+<span class="sdl-token" data-key="interface">interface Pessoa</span> {
+  id: <span class="sdl-token" data-key="scalar">ID!</span>
+  nome: String!
+}
+
+<span class="text-slate-500"># Tipo Objeto implementando interface</span>
+<span class="sdl-token" data-key="type">type Aluno implements Pessoa</span> {
+  id: ID!
+  nome: String!
+  email: String <span class="sdl-token" data-key="deprecated">@deprecated(reason: "Use contatoEmail")</span>
+  contatoEmail: String!
+  matriculas: <span class="sdl-token" data-key="list">[Matricula!]!</span>
+}
+
+type Matricula {
+  id: ID!
+  status: StatusMatricula!
+  notaFinal: Float
+}
+
+<span class="text-slate-500"># Tipo exclusivo para entrada de dados</span>
+<span class="sdl-token" data-key="input">input NovaMatriculaInput</span> {
+  alunoId: ID!
+  disciplinaId: ID!
+}
+
+<span class="text-slate-500"># Operações Raiz (Pontos de Entrada)</span>
+<span class="sdl-token" data-key="query">type Query</span> {
+  aluno(id: ID!): Aluno
+}
+
+<span class="sdl-token" data-key="mutation">type Mutation</span> {
+  matricularAluno(input: NovaMatriculaInput!): Matricula!
+}
+
+<span class="sdl-token" data-key="subscription">type Subscription</span> {
+  notaLancada(alunoId: ID!): Matricula!
+}</pre>
+                        </div>
+
+                        <!-- Painel de Explicação Dinâmica -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div id="sdl-inspector" class="p-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+                                <!-- Conteúdo preenchido via JS -->
+                            </div>
+                            <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                                <strong>Dica de Engenharia:</strong> Ao contrário do REST, onde campos ausentes podem quebrar clientes silenciosamente, o GraphQL possui <strong>Introspecção</strong> (queries <code class="font-mono">__schema</code> e <code class="font-mono">__type</code>), permitindo que IDEs e clientes consultem o próprio servidor para descobrir todo o contrato em tempo de desenvolvimento.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Matriz Interativa de Nulabilidade -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-slate-900 dark:text-white">Regra de Ouro: Nulabilidade por Padrão (<code class="font-mono text-gql-500">!</code>)</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                                Em GraphQL, <strong>todo campo é anulável (nullable) por padrão</strong>. Isso é proposital para suportar <em>falhas parciais</em>: se um microsserviço de notas falhar, o campo <code class="font-mono text-xs">notaFinal</code> retorna <code class="font-mono text-xs">null</code> com um erro no array <code class="font-mono text-xs">errors</code>, sem derrubar o restante da tela. O operador <code class="font-mono text-xs">!</code> (Non-Null) exige que o valor nunca seja nulo — caso falhe, o erro "borbulha" (<em>error bubbling</em>) para o campo pai anulável mais próximo.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <div class="flex flex-wrap gap-2 mb-4" id="nullability-buttons">
+                            <button onclick="selectNullType(0)" class="null-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all">[String]</button>
+                            <button onclick="selectNullType(1)" class="null-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all">[String!]</button>
+                            <button onclick="selectNullType(2)" class="null-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all">[String]!</button>
+                            <button onclick="selectNullType(3)" class="null-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all">[String!]!</button>
+                        </div>
+                        <div id="nullability-result" class="grid sm:grid-cols-4 gap-3 text-xs font-mono">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 3: EXECUÇÃO, RESOLVERS E TRANSPORTE HTTP -->
+            <!-- ===================================================================== -->
+            <section id="execucao" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 03</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Motor de Execução, Resolvers e Camada HTTP</h3>
+                </div>
+
+                <div class="space-y-4 text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p>
+                        Quando uma requisição GraphQL chega ao servidor, o motor executa três fases bem definidas: <strong>1) Parsing</strong> (transforma a string da query em uma <em>Abstract Syntax Tree — AST</em>), <strong>2) Validação</strong> (verifica a AST contra o Schema antes de executar qualquer código) e <strong>3) Execução</strong> (percorre a árvore invocando funções chamadas <strong>Resolvers</strong>).
+                    </p>
+                    <p>
+                        Um <strong>Resolver</strong> é uma função responsável por preencher os dados de um único campo do schema. Sua assinatura canônica recebe quatro parâmetros fundamentais:
+                    </p>
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 my-4">
+                        <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <code class="font-mono text-sm font-bold text-gql-500">parent (root)</code>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5">O valor retornado pelo resolver do campo pai na árvore. Na raiz (<code class="font-mono">Query</code>), costuma ser nulo ou indefinido.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <code class="font-mono text-sm font-bold text-gql-500">args</code>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5">Objeto contendo os argumentos passados especificamente para aquele campo na query (ex: <code class="font-mono">{ id: "42" }</code>).</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <code class="font-mono text-sm font-bold text-gql-500">context</code>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5">Objeto compartilhado por todos os resolvers da mesma requisição. Transporta usuário autenticado, serviços e instâncias de DataLoader.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <code class="font-mono text-sm font-bold text-gql-500">info</code>
+                            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5">Metadados avançados da execução, incluindo a AST da consulta, o caminho atual e os subcampos solicitados pelo cliente.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulador Interativo 3: Árvore de Execução -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-gql-500">Simulador Interativo 03</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white">Execução Passo a Passo da Árvore de Resolvers</h4>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepExecution(-1)" id="exec-prev" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40">← Anterior</button>
+                            <span id="exec-counter" class="text-xs font-mono font-bold px-2">1 / 5</span>
+                            <button onclick="stepExecution(1)" id="exec-next" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gql-500 text-white hover:bg-gql-600 disabled:opacity-40">Próximo →</button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <!-- Árvore Visual -->
+                        <div class="lg:col-span-6 space-y-3">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Árvore de Resolução (Query)</div>
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 font-mono text-xs">
+                                <div id="node-0" class="exec-node p-2.5 rounded-lg border transition-all">
+                                    <strong>Query.aluno(id: "42")</strong>
+                                </div>
+                                <div class="pl-6 space-y-2 border-l-2 border-slate-300 dark:border-slate-700 ml-4">
+                                    <div id="node-1" class="exec-node p-2.5 rounded-lg border transition-all">
+                                        <strong>Aluno.nome</strong> <span class="text-slate-400">(resolver padrão)</span>
+                                    </div>
+                                    <div id="node-2" class="exec-node p-2.5 rounded-lg border transition-all">
+                                        <strong>Aluno.matriculas</strong> <span class="text-slate-400">(async)</span>
+                                    </div>
+                                    <div class="pl-6 space-y-2 border-l-2 border-slate-300 dark:border-slate-700 ml-4">
+                                        <div id="node-3" class="exec-node p-2.5 rounded-lg border transition-all">
+                                            <strong>Matricula.nota</strong> <span class="text-slate-400">(resolver padrão)</span>
+                                        </div>
+                                        <div id="node-4" class="exec-node p-2.5 rounded-lg border transition-all">
+                                            <strong>Matricula.disciplina</strong> <span class="text-slate-400">(async)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Estado do Resolver e JSON Parcial -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <div id="exec-details" class="p-4 rounded-xl bg-gql-50/70 dark:bg-gql-500/10 border border-gql-500/20 text-sm space-y-2">
+                                <!-- Preenchido via JS -->
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Payload JSON em Construção</div>
+                                <pre id="exec-json" class="code-scroll p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-800"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detalhes de Arquitetura e HTTP -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <h4 class="font-bold text-slate-900 dark:text-white">Uso do HTTP e Semântica de Erros</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            No REST, o protocolo HTTP carrega a semântica da operação (<code class="font-mono text-xs">GET</code>, <code class="font-mono text-xs">POST</code>, <code class="font-mono text-xs">DELETE</code>) e o desfecho (<code class="font-mono text-xs">200</code>, <code class="font-mono text-xs">404</code>, <code class="font-mono text-xs">422</code>). No GraphQL, o HTTP atua principalmente como <strong>camada de transporte</strong>: quase todas as requisições usam <code class="font-mono text-xs">POST /graphql</code> e retornam <strong>HTTP 200 OK</strong> sempre que o motor GraphQL consegue processar a consulta.
+                        </p>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Erros de domínio ou falhas parciais são retornados no corpo JSON dentro do array padronizado <code class="font-mono text-xs">errors</code> (junto ao campo <code class="font-mono text-xs">data</code>). Em sistemas maduros, erros de negócio esperados também podem ser modelados no próprio schema usando <strong>Union Types</strong> (ex: <code class="font-mono text-xs">MatriculaSucesso | SaldoCreditosInsuficienteError</code>).
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <h4 class="font-bold text-slate-900 dark:text-white">Separação Arquitetural (Resolvers Finos)</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Um anti-padrão frequente em backends GraphQL é escrever regras de negócio e queries SQL diretamente dentro dos resolvers. Seguindo princípios de <em>Clean Architecture</em> / <em>Hexagonal Architecture</em>, os <strong>Resolvers devem ser apenas adaptadores de entrada</strong> (equivalentes a Controllers REST ou Handlers gRPC).
+                        </p>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Toda lógica de autorização fina, validação de invariantes e persistência deve residir na camada de <strong>Serviços / Casos de Uso</strong>, injetada via <code class="font-mono text-xs">context</code>. Isso permite reutilizar o mesmo domínio em endpoints REST, workers assíncronos e gRPC sem duplicação.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 4: PROBLEMA N+1 E DATALOADER -->
+            <!-- ===================================================================== -->
+            <section id="n-mais-um" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 04</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Engenharia de Performance: O Problema N+1 e DataLoader</h3>
+                </div>
+
+                <div class="space-y-4 text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p>
+                        Por sua natureza baseada em execução independente por campo, o GraphQL é altamente suscetível ao clássico gargalo de banco de dados conhecido como <strong>Problema N+1</strong>. Suponha uma query que lista <strong>N alunos</strong> e, para cada aluno, solicita suas <strong>matrículas</strong>:
+                    </p>
+                    <ul class="list-disc pl-6 space-y-1.5 text-sm">
+                        <li>O resolver raiz <code class="font-mono text-xs">Query.alunos</code> executa <strong>1 consulta</strong> SQL para buscar os N alunos.</li>
+                        <li>Em seguida, o motor GraphQL invoca o resolver <code class="font-mono text-xs">Aluno.matriculas</code> de forma isolada para cada um dos N objetos retornados, disparando <strong>N consultas</strong> adicionais ao banco de dados.</li>
+                        <li>Se a lista tiver 100 alunos, uma única requisição HTTP gera <strong>101 round-trips</strong> ao banco, esgotando o pool de conexões e degradando severamente a latência.</li>
+                    </ul>
+                    <p>
+                        A solução padrão da indústria é o padrão <strong>DataLoader</strong> (criado originalmente pelo Facebook). Ele combina duas técnicas dentro do ciclo de vida de uma <strong>única requisição HTTP</strong>:
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-4 my-2">
+                        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-1.5">1. Batching (Agrupamento por Tick)</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                Em vez de executar a consulta ao banco imediatamente quando <code class="font-mono text-xs">loader.load(id)</code> é chamado, o DataLoader enfileira todos os IDs solicitados durante o mesmo <em>tick</em> do Event Loop (ou fase de execução) e dispara uma <strong>única consulta em lote</strong> (ex: <code class="font-mono text-xs">WHERE aluno_id IN (1, 2, ..., N)</code>).
+                            </p>
+                        </div>
+                        <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-1.5">2. Caching Per-Request (Memoização)</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">
+                                Se o mesmo ID aparecer múltiplas vezes no grafo durante a mesma query (ex: vários alunos cursando a mesma disciplina), o DataLoader retorna a mesma <em>Promise</em> em memória. <strong>Atenção crítica:</strong> uma nova instância do DataLoader deve ser criada no <code class="font-mono text-xs">context</code> a cada requisição HTTP para evitar vazamento de dados entre usuários distintos.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulador Interativo 4: N+1 vs DataLoader -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-gql-500">Simulador Interativo 04</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white">Monitor SQL: Execução Ingênua vs. DataLoader</h4>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex items-center gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <label for="n-slider" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Alunos (N):</label>
+                                <input id="n-slider" type="range" min="2" max="20" value="6" class="w-24 accent-gql-500 cursor-pointer">
+                                <span id="n-value" class="font-mono text-xs font-bold text-gql-500 w-5 text-right">6</span>
+                            </div>
+                            <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-950 p-1">
+                                <button onclick="setLoaderMode(false)" id="btn-naive" class="loader-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Sem DataLoader</button>
+                                <button onclick="setLoaderMode(true)" id="btn-dataloader" class="loader-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Com DataLoader</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-4 space-y-4">
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                <div class="text-xs text-slate-500">Total de Queries SQL</div>
+                                <div id="sql-count" class="text-3xl font-extrabold mt-1">7</div>
+                                <div id="sql-formula" class="text-xs font-mono text-slate-400 mt-1">Complexidade: O(N + 1)</div>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                                <div class="text-xs text-slate-500">Latência Estimada de Banco (5ms/query)</div>
+                                <div id="sql-latency" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">35 ms</div>
+                            </div>
+                            <p id="loader-explanation" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"></p>
+                        </div>
+
+                        <div class="lg:col-span-8">
+                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Log de Consultas Disparadas no PostgreSQL</div>
+                            <pre id="sql-log" class="code-scroll p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs leading-6 border border-slate-800 h-64 overflow-y-auto"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 5: CACHING, SEGURANÇA E EVOLUÇÃO -->
+            <!-- ===================================================================== -->
+            <section id="producao" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 05</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Engenharia de Produção: Caching, Segurança e Evolução</h3>
+                </div>
+
+                <!-- Cards de Teoria de Produção -->
+                <div class="space-y-6">
+                    <!-- Caching -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Estratégias de Caching</h4>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Em APIs REST, cada recurso tem uma URL única (<code class="font-mono text-xs">GET /disciplinas/10</code>), o que permite que CDNs (Cloudflare, Varnish, CloudFront) e caches de navegador armazenem respostas trivialmente via <code class="font-mono text-xs">Cache-Control</code> e <code class="font-mono text-xs">ETag</code>. Como o GraphQL utiliza um único endpoint com <code class="font-mono text-xs">POST</code>, o cache HTTP tradicional é ineficaz por padrão. Em produção, resolve-se isso em três camadas:
+                        </p>
+                        <ul class="list-disc pl-6 space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+                            <li><strong>Automatic Persisted Queries (APQ):</strong> O cliente envia apenas o hash SHA-256 da query via requisição <code class="font-mono text-xs">HTTP GET</code>, viabilizando o cacheamento em CDNs de borda e reduzindo o tamanho do upload.</li>
+                            <li><strong>Cache Normalizado no Cliente:</strong> Bibliotecas como Apollo Client e Relay desmontam o grafo JSON retornado em uma tabela normalizada local usando <code class="font-mono text-xs">__typename + id</code> como chave primária, atualizando múltiplas telas automaticamente.</li>
+                            <li><strong>Cache na Camada de Aplicação (Redis):</strong> Cacheamento por entidade nos serviços ou no DataLoader distribuído, independente de como o cliente montou a query.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Evolução -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Evolução Contínua (Sem Versionamento <code class="font-mono text-sm">/v1, /v2</code>)</h4>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Diferente do REST, onde mudanças estruturais frequentemente motivam novos prefixos de rota (<code class="font-mono text-xs">/api/v2/alunos</code>), o GraphQL adota a filosofia de <strong>evolução contínua e aditiva</strong>. Como o cliente sempre solicita explicitamente os campos de que precisa, adicionar novos campos ou tipos nunca quebra clientes antigos.
+                        </p>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Quando um campo precisa ser descontinuado, aplica-se a diretiva <code class="font-mono text-xs">@deprecated(reason: "Use contatoEmail")</code>. Combinado com telemetria de uso por campo no servidor (<em>field-level observability</em>), a equipe monitora exatamente quando o tráfego do campo antigo chega a zero antes de removê-lo com segurança.
+                        </p>
+                    </div>
+
+                    <!-- Segurança -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <h4 class="font-bold text-lg text-slate-900 dark:text-white">Segurança e Proteção contra Negação de Serviço (DoS)</h4>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                            Dar poder de consulta ao cliente introduz vetores de ataque que não existem em endpoints REST fixos. Um atacante pode explorar relacionamentos cíclicos (ex: <code class="font-mono text-xs">Aluno → Disciplina → Alunos → Disciplina...</code>) para criar uma query de dezenas de níveis que exaure CPU e memória do servidor. As defesas essenciais em produção incluem:
+                        </p>
+                        <ul class="list-disc pl-6 space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+                            <li><strong>Query Depth Limiting:</strong> Rejeita estaticamente qualquer AST cuja profundidade exceda um limite (ex: máximo 5 níveis).</li>
+                            <li><strong>Query Complexity Analysis:</strong> Atribui pesos (custos) aos campos — especialmente listas paginadas (<code class="font-mono text-xs">limit: 100</code> multiplica o custo dos subcampos) — rejeitando consultas acima do orçamento antes da execução.</li>
+                            <li><strong>Desativação de Introspecção em Produção:</strong> Impede o mapeamento automatizado de toda a superfície da API em ambientes públicos (quando aplicável), além de <em>Rate Limiting</em> baseado em custo da query em vez de apenas número de requisições.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Simulador Interativo 5: Analisador de Segurança GraphQL -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gql-500">Simulador Interativo 05</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Firewall GraphQL: Análise de Profundidade e Complexidade</h4>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 space-y-5">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Escolha uma Consulta de Teste</div>
+                                <div class="space-y-2">
+                                    <button onclick="selectSecQuery('safe')" id="sec-btn-safe" class="sec-q-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+                                        ✅ Consulta Normal (Painel do Aluno)
+                                    </button>
+                                    <button onclick="selectSecQuery('deep')" id="sec-btn-deep" class="sec-q-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+                                        ⚠️ Ataque Cíclico Profundo (DoS)
+                                    </button>
+                                    <button onclick="selectSecQuery('complex')" id="sec-btn-complex" class="sec-q-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+                                        🔥 Consulta Larga de Alto Custo (Paginação Abusiva)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Políticas do Servidor</div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span>Profundidade Máxima (Max Depth)</span>
+                                        <span id="max-depth-val" class="font-mono font-bold text-gql-500">5</span>
+                                    </div>
+                                    <input id="max-depth-slider" type="range" min="2" max="10" value="5" class="w-full accent-gql-500 cursor-pointer">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span>Complexidade Máxima (Max Cost)</span>
+                                        <span id="max-cost-val" class="font-mono font-bold text-gql-500">100</span>
+                                    </div>
+                                    <input id="max-cost-slider" type="range" min="20" max="500" step="10" value="100" class="w-full accent-gql-500 cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-4">
+                            <pre id="sec-query-code" class="code-scroll p-4 rounded-xl bg-slate-950 text-slate-100 font-mono text-xs leading-relaxed border border-slate-800"></pre>
+                            <div id="sec-verdict" class="p-4 rounded-xl border text-sm transition-all">
+                                <!-- Veredito preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- MÓDULO 6: REFERÊNCIAS BIBLIOGRÁFICAS -->
+            <!-- ===================================================================== -->
+            <section id="referencias" class="scroll-mt-20 space-y-6 pb-12">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Módulo 06</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Referências Bibliográficas e Documentação Oficial</h3>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <a href="https://spec.graphql.org/" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-gql-500">Especificação Formal</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">GraphQL Specification (GraphQL Foundation)</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Documento normativo oficial que define a gramática da linguagem, o sistema de tipos, algoritmos de validação, execução de resolvers e regras de introspecção.
+                        </p>
+                    </a>
+
+                    <a href="https://graphql.org/learn/" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-blue-500">Documentação Oficial</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">GraphQL.org — Learn & Best Practices</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Guias oficiais sobre pensamento em grafos, paginação baseada em cursores (Relay Connection Spec), caching, autorização e serviço sobre HTTP.
+                        </p>
+                    </a>
+
+                    <a href="https://github.com/graphql/dataloader" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-emerald-500">Padrão de Otimização</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">GraphQL DataLoader (Repositório Oficial)</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Implementação de referência e especificação do padrão de batching e caching por requisição para mitigação do problema N+1 em backends.
+                        </p>
+                    </a>
+
+                    <a href="https://productionreadygraphql.com/" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-amber-500">Livro de Engenharia</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Production Ready GraphQL — Marc-André Giroux (2020)</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Obra de referência sobre design de schemas escaláveis, modelagem de erros com Union Types, segurança (análise de complexidade), observabilidade e caching em larga escala.
+                        </p>
+                    </a>
+
+                    <a href="https://www.apollographql.com/docs/apollo-server/" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-purple-500">Ecossistema & Runtime</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Apollo GraphQL Documentation</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Documentação detalhada sobre implementação de servidores GraphQL, Automatic Persisted Queries (APQ), segurança e arquitetura federada (GraphQL Federation).
+                        </p>
+                    </a>
+
+                    <a href="https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer" class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 transition-all shadow-sm">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold uppercase text-rose-500">Segurança de Aplicações</span>
+                            <span class="text-slate-400 group-hover:text-gql-500 transition-colors">↗</span>
+                        </div>
+                        <h4 class="font-bold text-slate-900 dark:text-white">OWASP GraphQL Security Cheat Sheet</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                            Diretrizes práticas da OWASP para prevenção de ataques de negação de serviço (profundidade/batching), controle de acesso em resolvers e configuração segura de produção.
+                        </p>
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script Principal com toda a lógica interativa -->
+    <script>
+        // =========================================================================
+        // 1. CONTROLE DE TEMA (DARK / LIGHT) E MENU MOBILE
+        // =========================================================================
+        const htmlEl = document.documentElement;
+        
+        // Inicializa tema respeitando preferência do sistema
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            htmlEl.classList.add('dark');
+        }
+
+        function toggleTheme() {
+            htmlEl.classList.toggle('dark');
+        }
+
+        document.getElementById('theme-toggle-desktop')?.addEventListener('click', toggleTheme);
+        document.getElementById('theme-toggle-mobile')?.addEventListener('click', toggleTheme);
+
+        // Menu Mobile Drawer
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const openDrawer = () => mobileDrawer.classList.remove('hidden');
+        const closeDrawer = () => mobileDrawer.classList.add('hidden');
+
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', openDrawer);
+        document.getElementById('mobile-close-btn')?.addEventListener('click', closeDrawer);
+        document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', closeDrawer);
+        document.querySelectorAll('.mobile-nav-link').forEach(link => {
+            link.addEventListener('click', closeDrawer);
+        });
+
+        // Destaque da seção ativa na Sidebar conforme rolagem (IntersectionObserver)
+        const sections = document.querySelectorAll('section[id]');
+        const navItems = document.querySelectorAll('.nav-item');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    navItems.forEach(item => {
+                        const isActive = item.getAttribute('data-section') === id;
+                        item.classList.toggle('bg-gql-50', isActive);
+                        item.classList.toggle('dark:bg-gql-500/15', isActive);
+                        item.classList.toggle('text-gql-600', isActive);
+                        item.classList.toggle('dark:text-fuchsia-300', isActive);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+
+        sections.forEach(sec => observer.observe(sec));
+
+        // =========================================================================
+        // 2. SIMULADOR 01: COMPARADOR DE TRÁFEGO (REST vs gRPC vs GraphQL)
+        // =========================================================================
+        let currentTrafficMode = 'rest';
+
+        function setTrafficMode(mode) {
+            currentTrafficMode = mode;
+            document.querySelectorAll('.traffic-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-gql-600', 'dark:text-fuchsia-300', 'shadow-sm');
+                btn.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+            const activeBtn = document.getElementById(`btn-mode-${mode}`);
+            activeBtn.classList.add('bg-white', 'dark:bg-slate-800', 'text-gql-600', 'dark:text-fuchsia-300', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+            const gqlSelector = document.getElementById('gql-field-selector');
+            if (mode === 'graphql') {
+                gqlSelector.classList.remove('hidden');
+            } else {
+                gqlSelector.classList.add('hidden');
+            }
+            renderTrafficSim();
+        }
+
+        function renderTrafficSim() {
+            const descEl = document.getElementById('traffic-description');
+            const reqEl = document.getElementById('traffic-request');
+            const resEl = document.getElementById('traffic-response');
+            const rttEl = document.getElementById('metric-rtt');
+            const bytesEl = document.getElementById('metric-bytes');
+
+            if (currentTrafficMode === 'rest') {
+                descEl.innerHTML = `<strong>REST (Múltiplas Viagens + Over-fetching):</strong> Para montar o painel do aluno, o cliente faz 3 requisições encadeadas e recebe campos extras (endereço, CPF, carga horária, ementa) que não serão exibidos na tela.`;
+                reqEl.textContent = `1) GET /api/v1/alunos/42
+2) GET /api/v1/alunos/42/matriculas
+3) GET /api/v1/disciplinas/101`;
+                const restResponse = {
+                    "// Resposta 1 (/alunos/42)": {
+                        id: 42, nome: "Ana Souza", email: "ana@uni.edu.br", cpf: "123.456.789-00",
+                        endereco: "Av. Alberto Lamego, 2000", dataNascimento: "2002-05-14", ativo: true
+                    },
+                    "// Resposta 2 (/matriculas)": [
+                        { id: 901, alunoId: 42, disciplinaId: 101, nota: 9.2, faltas: 2, semestre: "2026.2" }
+                    ],
+                    "// Resposta 3 (/disciplinas/101)": {
+                        id: 101, titulo: "Engenharia Web Backend", creditos: 4, ementa: "HTTP, REST, gRPC, GraphQL...", departamento: "Computação"
+                    }
+                };
+                const jsonStr = JSON.stringify(restResponse, null, 2);
+                resEl.textContent = jsonStr;
+                rttEl.textContent = '3';
+                bytesEl.textContent = `${new Blob([jsonStr]).size} B`;
+            } else if (currentTrafficMode === 'grpc') {
+                descEl.innerHTML = `<strong>gRPC (Contrato Binário Fixo):</strong> Excelente latência entre microsserviços sobre HTTP/2 com Protobuf. Porém, para evitar múltiplas chamadas, o backend precisa criar um método RPC específico (ex: <code class="font-mono text-xs">GetPainelAluno</code>) para cada variação de tela.`;
+                reqEl.textContent = `// Chamada RPC (HTTP/2 + Protobuf Binário)
+service AcademicoService {
+  rpc GetPainelAluno(AlunoRequest) returns (PainelAlunoReply);
+}
+// Request binário: { aluno_id: 42 }`;
+                const grpcResponse = {
+                    aluno: { id: 42, nome: "Ana Souza", email: "ana@uni.edu.br" },
+                    matriculas: [
+                        { nota: 9.2, disciplina_titulo: "Engenharia Web Backend", creditos: 4 }
+                    ]
+                };
+                const jsonStr = JSON.stringify(grpcResponse, null, 2);
+                resEl.textContent = `// Representação JSON do payload binário Protobuf (~65% menor no fio):\n` + jsonStr;
+                rttEl.textContent = '1';
+                bytesEl.textContent = `~${Math.round(new Blob([jsonStr]).size * 0.4)} B (bin)`;
+            } else {
+                // GraphQL Dinâmico
+                const wantEmail = document.querySelector('.gql-chk[value="email"]').checked;
+                const wantMatriculas = document.querySelector('.gql-chk[value="matriculas"]').checked;
+                const wantDisciplina = document.querySelector('.gql-chk[value="disciplina"]').checked;
+
+                // Desabilita disciplina se matriculas estiver desmarcado
+                const discChk = document.querySelector('.gql-chk[value="disciplina"]');
+                discChk.disabled = !wantMatriculas;
+                if (!wantMatriculas) discChk.checked = false;
+
+                descEl.innerHTML = `<strong>GraphQL (Payload Sob Medida):</strong> Em uma <strong>única requisição HTTP</strong>, o cliente especifica exatamente os campos necessários. Altere os checkboxes abaixo para ver a query e o payload encolherem em tempo real.`;
+
+                let queryLines = [`POST /graphql\n`, `query PainelAluno {`, `  aluno(id: "42") {`, `    nome`];
+                const dataObj = { aluno: { nome: "Ana Souza" } };
+
+                if (wantEmail) {
+                    queryLines.push(`    email`);
+                    dataObj.aluno.email = "ana@uni.edu.br";
+                }
+                if (wantMatriculas) {
+                    queryLines.push(`    matriculas {`);
+                    queryLines.push(`      nota`);
+                    const matObj = { nota: 9.2 };
+                    if (wantDisciplina && discChk.checked) {
+                        queryLines.push(`      disciplina {`);
+                        queryLines.push(`        titulo`);
+                        queryLines.push(`      }`);
+                        matObj.disciplina = { titulo: "Engenharia Web Backend" };
+                    }
+                    queryLines.push(`    }`);
+                    dataObj.aluno.matriculas = [matObj];
+                }
+                queryLines.push(`  }`, `}`);
+
+                reqEl.textContent = queryLines.join('\n');
+                const responseJson = JSON.stringify({ data: dataObj }, null, 2);
+                resEl.textContent = responseJson;
+                rttEl.textContent = '1';
+                bytesEl.textContent = `${new Blob([responseJson]).size} B`;
+            }
+        }
+
+        document.querySelectorAll('.gql-chk').forEach(chk => {
+            chk.addEventListener('change', renderTrafficSim);
+        });
+
+        // =========================================================================
+        // 3. EXPLORADOR 02: ANATOMIA DO SDL E NULABILIDADE
+        // =========================================================================
+        const sdlDocs = {
+            enum: {
+                title: 'enum (Tipo Enumerado)',
+                desc: 'Restringe um campo a um conjunto finito e validado de constantes literais. Se o cliente enviar um valor fora da lista, o motor GraphQL rejeita a requisição na fase de validação antes mesmo de chamar qualquer resolver.',
+                rest: 'Documentado via array "enum" no OpenAPI/JSON Schema (validação manual no backend).',
+                grpc: 'Equivalente direto ao "enum" no Protocol Buffers (mas serializado como string no JSON em vez de inteiro).'
+            },
+            interface: {
+                title: 'interface (Polimorfismo)',
+                desc: 'Define um conjunto de campos que múltiplos Object Types devem implementar (ex: Aluno e Professor implementam Pessoa). Permite queries polimórficas usando Inline Fragments (... on Aluno { matriculas }).',
+                rest: 'Sem equivalente nativo simples; exige campos discriminadores (ex: "tipo": "ALUNO") documentados em OpenAPI (oneOf).',
+                grpc: 'Não existe herança/interface em Protobuf; modela-se composição via "oneof".'
+            },
+            scalar: {
+                title: 'Escalares Padrão e Non-Null (!)',
+                desc: 'Folhas da árvore de consulta que se resolvem em valores primitivos: Int, Float, String, Boolean e ID (identificador único serializado como String). O sufixo "!" garante que o valor nunca será null.',
+                rest: 'Tipos primitivos do JSON (sem distinção nativa entre ID e String).',
+                grpc: 'Protobuf possui tipos escalares binários mais granulares (int32, int64, sint32, bytes, etc.).'
+            },
+            type: {
+                title: 'type (Object Type)',
+                desc: 'Bloco fundamental do grafo. Representa uma entidade de domínio cujos campos podem retornar escalares ou conexões (arestas) para outros Object Types.',
+                rest: 'Corresponde à estrutura JSON de um Recurso.',
+                grpc: 'Equivalente a uma definição "message" no arquivo .proto.'
+            },
+            deprecated: {
+                title: 'Diretiva @deprecated',
+                desc: 'Permite evoluir o schema continuamente sem quebrar clientes legados. Ferramentas de desenvolvimento (GraphiQL, IDEs) exibem o aviso visualmente e a telemetria monitora quando o campo deixa de ser consultado.',
+                rest: 'Geralmente exige cabeçalhos HTTP customizados (Deprecation/Sunset) ou criação de nova versão (/v2).',
+                grpc: 'Equivalente à opção "[deprecated = true]" em campos de mensagens Protobuf.'
+            },
+            list: {
+                title: 'Listas e Nulabilidade Composta ([T!]!)',
+                desc: 'Indica uma coleção ordenada. Em [Matricula!]!, o "!" externo garante que a lista nunca é nula (no mínimo retorna []) e o "!" interno garante que nenhum item dentro da lista é nulo.',
+                rest: 'Arrays JSON sem garantia estrita de nulabilidade dos itens sem validação extra.',
+                grpc: 'Equivalente a "repeated Matricula" em Protobuf (que nunca é nulo, apenas vazio).'
+            },
+            input: {
+                title: 'input (Input Object Type)',
+                desc: 'Tipo especial utilizado exclusivamente como argumento de Queries ou Mutations. Não pode conter resolvers nem interfaces/unions, garantindo que a entrada seja uma estrutura de dados pura e serializável.',
+                rest: 'Corresponde ao Request Body JSON em requisições POST/PUT/PATCH.',
+                grpc: 'Equivalente às mensagens de requisição (ex: CreateMatriculaRequest).'
+            },
+            query: {
+                title: 'type Query (Operação de Leitura)',
+                desc: 'Ponto de entrada obrigatório para operações de leitura (livres de efeitos colaterais). Campos irmãos em uma Query podem ser resolvidos em paralelo pelo motor de execução.',
+                rest: 'Equivalente semântico aos endpoints HTTP GET.',
+                grpc: 'Equivalente aos métodos RPC de consulta.'
+            },
+            mutation: {
+                title: 'type Mutation (Operação de Escrita)',
+                desc: 'Ponto de entrada para operações que alteram estado no servidor. Por especificação, campos raiz em uma Mutation são executados sequencialmente (um após o outro) para evitar condições de corrida (race conditions).',
+                rest: 'Equivalente aos métodos HTTP POST, PUT, PATCH e DELETE.',
+                grpc: 'Equivalente aos métodos RPC de comando/escrita.'
+            },
+            subscription: {
+                title: 'type Subscription (Tempo Real)',
+                desc: 'Permite que o cliente assine eventos de longa duração enviados pelo servidor (server push), geralmente transportados sobre WebSockets ou Server-Sent Events (SSE).',
+                rest: 'Não faz parte do REST tradicional (exige WebSockets, SSE ou Polling à parte).',
+                grpc: 'Análogo ao Server-side Streaming nativo do gRPC sobre HTTP/2.'
+            }
+        };
+
+        function inspectSdl(key) {
+            const doc = sdlDocs[key];
+            if (!doc) return;
+            document.querySelectorAll('.sdl-token').forEach(el => {
+                el.classList.toggle('active', el.getAttribute('data-key') === key);
+            });
+            document.getElementById('sdl-inspector').innerHTML = `
+                <div class="inline-block px-2.5 py-0.5 rounded bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 font-mono text-xs font-bold">${doc.title}</div>
+                <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">${doc.desc}</p>
+                <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                    <div><strong class="text-blue-600 dark:text-blue-400">Paralelo REST:</strong> <span class="text-slate-600 dark:text-slate-400">${doc.rest}</span></div>
+                    <div><strong class="text-emerald-600 dark:text-emerald-400">Paralelo gRPC:</strong> <span class="text-slate-600 dark:text-slate-400">${doc.grpc}</span></div>
+                </div>
+            `;
+        }
+
+        document.querySelectorAll('.sdl-token').forEach(token => {
+            token.addEventListener('click', () => inspectSdl(token.getAttribute('data-key')));
+        });
+
+        // Matriz de Nulabilidade
+        const nullCases = [
+            { label: '[String]', rules: [true, true, true, true] },
+            { label: '[String!]', rules: [true, true, false, true] },
+            { label: '[String]!', rules: [false, true, true, true] },
+            { label: '[String!]!', rules: [false, true, false, true] }
+        ];
+        const nullSamples = ['null', '[]', '["Web", null]', '["Web", "gRPC"]'];
+
+        function selectNullType(index) {
+            document.querySelectorAll('.null-btn').forEach((btn, i) => {
+                const active = i === index;
+                btn.className = `null-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold border transition-all ${
+                    active
+                        ? 'bg-gql-500 text-white border-gql-500 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-gql-500'
+                }`;
+            });
+            const current = nullCases[index];
+            const container = document.getElementById('nullability-result');
+            container.innerHTML = nullSamples.map((sample, i) => {
+                const ok = current.rules[i];
+                return `
+                    <div class="p-3 rounded-xl border ${ok ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/50 text-rose-800 dark:text-rose-300'}">
+                        <div class="font-bold mb-1">${ok ? '✅ Válido' : '❌ Inválido'}</div>
+                        <div class="text-xs opacity-90">${sample}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 4. SIMULADOR 03: ÁRVORE DE EXECUÇÃO DE RESOLVERS
+        // =========================================================================
+        let execStep = 0;
+        const execSteps = [
+            {
+                title: 'Passo 1: Resolver Raiz — Query.aluno',
+                desc: 'O motor inicia pela raiz. Chama o serviço de alunos usando <code class="font-mono">args.id ("42")</code> e <code class="font-mono">context.alunoService</code>. Retorna o objeto bruto do aluno.',
+                sig: 'parent: undefined | args: { id: "42" }',
+                json: { data: { aluno: "/* aguardando campos filhos... */" } }
+            },
+            {
+                title: 'Passo 2: Resolver Trivial — Aluno.nome',
+                desc: 'O objeto retornado no Passo 1 é injetado como <code class="font-mono">parent</code>. Como <code class="font-mono">parent.nome</code> já existe, o GraphQL usa o <strong>Default Resolver</strong> automaticamente.',
+                sig: 'parent: { id: "42", nome: "Ana Souza" } | args: {}',
+                json: { data: { aluno: { nome: "Ana Souza" } } }
+            },
+            {
+                title: 'Passo 3: Resolver Relacional — Aluno.matriculas',
+                desc: 'Executa em paralelo ao campo <code class="font-mono">nome</code>. Usa <code class="font-mono">parent.id</code> para buscar as matrículas da Ana no serviço de matrículas (assíncrono).',
+                sig: 'parent: { id: "42", nome: "Ana Souza" } | args: {}',
+                json: { data: { aluno: { nome: "Ana Souza", matriculas: ["/* resolvendo itens... */"] } } }
+            },
+            {
+                title: 'Passo 4: Resolver Trivial — Matricula.nota',
+                desc: 'Para cada matrícula retornada, o motor resolve os campos escalares selecionados via Default Resolver.',
+                sig: 'parent: { id: "901", nota: 9.2, disciplinaId: "101" }',
+                json: { data: { aluno: { nome: "Ana Souza", matriculas: [{ nota: 9.2 }] } } }
+            },
+            {
+                title: 'Passo 5: Resolver Folha Relacional — Matricula.disciplina',
+                desc: 'Usa <code class="font-mono">parent.disciplinaId ("101")</code> para carregar a disciplina e resolver o escalar <code class="font-mono">titulo</code>. Com todas as folhas resolvidas, o JSON final é serializado e enviado via HTTP.',
+                sig: 'parent: { id: "901", nota: 9.2, disciplinaId: "101" }',
+                json: { data: { aluno: { nome: "Ana Souza", matriculas: [{ nota: 9.2, disciplina: { titulo: "Engenharia Web Backend" } }] } } }
+            }
+        ];
+
+        function stepExecution(delta) {
+            execStep = Math.max(0, Math.min(execSteps.length - 1, execStep + delta));
+            renderExecSim();
+        }
+
+        function renderExecSim() {
+            const cur = execSteps[execStep];
+            document.getElementById('exec-counter').textContent = `${execStep + 1} / ${execSteps.length}`;
+            document.getElementById('exec-prev').disabled = execStep === 0;
+            document.getElementById('exec-next').disabled = execStep === execSteps.length - 1;
+
+            document.querySelectorAll('.exec-node').forEach((node, idx) => {
+                node.classList.remove('bg-gql-500', 'text-white', 'border-gql-500', 'bg-emerald-50', 'dark:bg-emerald-950/30', 'border-emerald-300', 'dark:border-emerald-800', 'bg-white', 'dark:bg-slate-900', 'border-slate-200', 'dark:border-slate-800');
+                if (idx === execStep) {
+                    node.classList.add('bg-gql-500', 'text-white', 'border-gql-500', 'shadow-sm');
+                } else if (idx < execStep) {
+                    node.classList.add('bg-emerald-50', 'dark:bg-emerald-950/30', 'border-emerald-300', 'dark:border-emerald-800');
+                } else {
+                    node.classList.add('bg-white', 'dark:bg-slate-900', 'border-slate-200', 'dark:border-slate-800');
+                }
+            });
+
+            document.getElementById('exec-details').innerHTML = `
+                <div class="font-bold text-gql-600 dark:text-fuchsia-300">${cur.title}</div>
+                <p class="text-slate-700 dark:text-slate-300 text-xs leading-relaxed">${cur.desc}</p>
+                <div class="font-mono text-[11px] bg-white/80 dark:bg-slate-950/80 px-2.5 py-1.5 rounded-lg border border-gql-500/20 text-slate-700 dark:text-slate-300">${cur.sig}</div>
+            `;
+            document.getElementById('exec-json').textContent = JSON.stringify(cur.json, null, 2);
+        }
+
+        // =========================================================================
+        // 5. SIMULADOR 04: PROBLEMA N+1 VS DATALOADER
+        // =========================================================================
+        let useDataLoader = false;
+        const nSlider = document.getElementById('n-slider');
+
+        function setLoaderMode(enabled) {
+            useDataLoader = enabled;
+            const btnNaive = document.getElementById('btn-naive');
+            const btnLoader = document.getElementById('btn-dataloader');
+
+            [btnNaive, btnLoader].forEach(b => {
+                b.classList.remove('bg-white', 'dark:bg-slate-800', 'text-gql-600', 'dark:text-fuchsia-300', 'shadow-sm');
+                b.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+
+            const active = enabled ? btnLoader : btnNaive;
+            active.classList.add('bg-white', 'dark:bg-slate-800', 'text-gql-600', 'dark:text-fuchsia-300', 'shadow-sm');
+            active.classList.remove('text-slate-600', 'dark:text-slate-400');
+
+            renderNPlusOne();
+        }
+
+        function renderNPlusOne() {
+            const n = parseInt(nSlider.value, 10);
+            document.getElementById('n-value').textContent = n;
+
+            const sqlCountEl = document.getElementById('sql-count');
+            const sqlFormulaEl = document.getElementById('sql-formula');
+            const sqlLatencyEl = document.getElementById('sql-latency');
+            const explanationEl = document.getElementById('loader-explanation');
+            const logEl = document.getElementById('sql-log');
+
+            const ids = Array.from({ length: n }, (_, i) => i + 1);
+
+            if (!useDataLoader) {
+                const total = n + 1;
+                sqlCountEl.textContent = total;
+                sqlCountEl.className = 'text-3xl font-extrabold mt-1 text-rose-500';
+                sqlFormulaEl.textContent = `Complexidade: O(N + 1) = ${n} + 1`;
+                sqlLatencyEl.textContent = `${total * 5} ms`;
+                explanationEl.innerHTML = `<strong class="text-rose-500">Gargalo N+1 Detectado:</strong> Cada resolver <code class="font-mono">Aluno.matriculas</code> disparou uma consulta individual ao banco. Aumente o slider para observar o crescimento linear de round-trips.`;
+
+                let lines = [`[QUERY #1]  SELECT id, nome FROM alunos LIMIT ${n};`];
+                ids.forEach((id, idx) => {
+                    lines.push(`[QUERY #${idx + 2}]  SELECT * FROM matriculas WHERE aluno_id = ${id};`);
+                });
+                logEl.textContent = lines.join('\n');
+            } else {
+                const total = 2;
+                sqlCountEl.textContent = total;
+                sqlCountEl.className = 'text-3xl font-extrabold mt-1 text-emerald-500';
+                sqlFormulaEl.textContent = `Complexidade: O(1) por nível do grafo`;
+                sqlLatencyEl.textContent = `${total * 5} ms`;
+                explanationEl.innerHTML = `<strong class="text-emerald-500">Otimizado com DataLoader:</strong> O DataLoader coletou todos os ${n} IDs no mesmo tick do Event Loop e consolidou em uma <strong>única consulta IN (...)</strong>.`;
+
+                const lines = [
+                    `[QUERY #1]  SELECT id, nome FROM alunos LIMIT ${n};`,
+                    `-- DataLoader agrupou ${n} chamadas loader.load(alunoId) no mesmo tick --`,
+                    `[QUERY #2]  SELECT * FROM matriculas WHERE aluno_id IN (${ids.join(', ')});`
+                ];
+                logEl.textContent = lines.join('\n');
+            }
+        }
+
+        nSlider.addEventListener('input', renderNPlusOne);
+
+        // =========================================================================
+        // 6. SIMULADOR 05: FIREWALL GRAPHQL (PROFUNDIDADE E COMPLEXIDADE)
+        // =========================================================================
+        let currentSecQuery = 'safe';
+        const secQueries = {
+            safe: {
+                depth: 3,
+                cost: 18,
+                code: `query PainelSeguro {
+  aluno(id: "42") {           # Profundidade 1 | Custo: 1
+    nome                      # Profundidade 2 | Custo: 1
+    matriculas(limit: 5) {    # Profundidade 2 | Multiplicador: 5x
+      nota                    # Profundidade 3 | Custo: 1
+      disciplina { titulo }   # Profundidade 3 | Custo: 2
+    }
+  }
+}`
+            },
+            deep: {
+                depth: 7,
+                cost: 85,
+                code: `query AtaqueCiclicoDoS {
+  aluno(id: "42") {                       # Nível 1
+    disciplinas {                         # Nível 2
+      alunos {                            # Nível 3
+        disciplinas {                     # Nível 4
+          alunos {                        # Nível 5
+            disciplinas {                 # Nível 6
+              alunos { nome }             # Nível 7 (Estouro de Profundidade!)
+            }
+          }
+        }
+      }
+    }
+  }
+}`
+            },
+            complex: {
+                depth: 3,
+                cost: 350,
+                code: `query AtaqueLarguraAbusiva {
+  alunos(limit: 100) {        # Multiplicador: 100x
+    nome                      # Custo: 1
+    matriculas(limit: 50) {   # Custo agregado explode com paginação abusiva!
+      nota
+      disciplina { titulo }
+    }
+  }
+}`
+            }
+        };
+
+        function selectSecQuery(key) {
+            currentSecQuery = key;
+            document.querySelectorAll('.sec-q-btn').forEach(btn => {
+                const isSelected = btn.id === `sec-btn-${key}`;
+                btn.className = `sec-q-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                    isSelected
+                        ? 'bg-gql-50 dark:bg-gql-500/15 border-gql-500 text-gql-600 dark:text-fuchsia-300'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+                }`;
+            });
+            evaluateSecurity();
+        }
+
+        function evaluateSecurity() {
+            const maxDepth = parseInt(document.getElementById('max-depth-slider').value, 10);
+            const maxCost = parseInt(document.getElementById('max-cost-slider').value, 10);
+            document.getElementById('max-depth-val').textContent = maxDepth;
+            document.getElementById('max-cost-val').textContent = maxCost;
+
+            const q = secQueries[currentSecQuery];
+            document.getElementById('sec-query-code').textContent = q.code;
+
+            const depthExceeded = q.depth > maxDepth;
+            const costExceeded = q.cost > maxCost;
+            const blocked = depthExceeded || costExceeded;
+
+            const verdictEl = document.getElementById('sec-verdict');
+            if (blocked) {
+                let reasons = [];
+                if (depthExceeded) reasons.push(`Profundidade da query (${q.depth}) excede o limite do servidor (${maxDepth}).`);
+                if (costExceeded) reasons.push(`Custo calculado (${q.cost}) excede o orçamento máximo (${maxCost}).`);
+
+                verdictEl.className = 'p-4 rounded-xl border bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200 text-sm space-y-1.5';
+                verdictEl.innerHTML = `
+                    <div class="font-bold flex items-center gap-2">🛑 BLOQUEADA ANTES DA EXECUÇÃO (Fase de Validação)</div>
+                    <div class="text-xs opacity-90">${reasons.join(' ')}</div>
+                    <div class="font-mono text-[11px] pt-1">Métricas da AST → Profundidade: ${q.depth}/${maxDepth} | Custo: ${q.cost}/${maxCost}</div>
+                `;
+            } else {
+                verdictEl.className = 'p-4 rounded-xl border bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-sm space-y-1.5';
+                verdictEl.innerHTML = `
+                    <div class="font-bold flex items-center gap-2">✅ APROVADA PARA EXECUÇÃO</div>
+                    <div class="text-xs opacity-90">A consulta respeita os limites de profundidade e orçamento computacional configurados no servidor.</div>
+                    <div class="font-mono text-[11px] pt-1">Métricas da AST → Profundidade: ${q.depth}/${maxDepth} | Custo: ${q.cost}/${maxCost}</div>
+                `;
+            }
+        }
+
+        document.getElementById('max-depth-slider').addEventListener('input', evaluateSecurity);
+        document.getElementById('max-cost-slider').addEventListener('input', evaluateSecurity);
+
+        // =========================================================================
+        // INICIALIZAÇÃO DE TODOS OS COMPONENTES INTERATIVOS
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            setTrafficMode('rest');
+            inspectSdl('enum');
+            selectNullType(3);
+            renderExecSim();
+            setLoaderMode(false);
+            selectSecQuery('safe');
+        });
+    </script>
+</body>
+</html>
