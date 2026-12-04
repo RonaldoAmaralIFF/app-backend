@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia do Código — Sistema Acadêmico GraphQL | Engenharia Web Backend</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes Google: Inter e JetBrains Mono (mesma identidade visual do material didático) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Configuração do Tailwind alinhada ao material principal -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gql: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            500: '#e10098',
+                            600: '#c00081',
+                            700: '#9d006a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Barra de rolagem consistente com o material principal */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .code-scroll {
+            overflow-x: auto;
+        }
+        /* Blocos clicáveis no explorador de código */
+        .code-block-hotspot {
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.15s ease;
+            border-radius: 0 6px 6px 0;
+        }
+        .code-block-hotspot:hover {
+            background-color: rgba(225, 0, 152, 0.12);
+            border-left-color: rgba(225, 0, 152, 0.6);
+        }
+        .code-block-hotspot.active {
+            background-color: rgba(225, 0, 152, 0.22);
+            border-left-color: #e10098;
+        }
+        /* Animação suave para toast de cópia */
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: fadeInSlide 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 font-sans antialiased transition-colors duration-200">
+
+    <!-- Toast de feedback (substitui qualquer alert()) -->
+    <div id="copy-toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl border border-slate-700 dark:border-slate-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="copy-toast-text">Copiado para a área de transferência!</span>
+    </div>
+
+    <!-- Barra Superior Mobile -->
+    <header class="lg:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gql-500 flex items-center justify-center text-white font-bold shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                    <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                </svg>
+            </div>
+            <span class="font-bold text-slate-900 dark:text-white tracking-tight">Guia do Código</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="theme-toggle-mobile" aria-label="Alternar tema" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            </button>
+            <button id="mobile-menu-btn" aria-label="Abrir menu" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Menu Mobile Drawer -->
+    <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+        <div id="mobile-drawer-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <aside class="fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center justify-between mb-6">
+                    <span class="font-bold text-lg text-slate-900 dark:text-white">Guia do Projeto</span>
+                    <button id="mobile-close-btn" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <nav class="space-y-1.5">
+                    <a href="#arquitetura" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">1. Arquitetura em Camadas</a>
+                    <a href="#explorador" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">2. Explorador de Código</a>
+                    <a href="#rastreador" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">3. Rastreador de Requisições</a>
+                    <a href="#decisoes" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">4. Decisões de Engenharia</a>
+                    <a href="#execucao-pratica" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">5. Como Executar e Testar</a>
+                </nav>
+            </div>
+            <div class="pt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                Complemento — sistema-academico-graphql
+            </div>
+        </aside>
+    </div>
+
+    <div class="max-w-7xl mx-auto flex">
+        <!-- Sidebar Desktop Fixa (mesmo padrão estrutural do material didático) -->
+        <aside class="hidden lg:flex lg:flex-col w-72 shrink-0 sticky top-0 h-screen border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6 justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-xl bg-gql-500 flex items-center justify-center text-white shadow-md shadow-gql-500/20">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                            <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-slate-900 dark:text-white leading-tight">Guia do Código</h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">sistema-academico-graphql</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">
+                    Roteiro de Estudo
+                </div>
+                <nav class="space-y-1" id="desktop-nav">
+                    <a href="#arquitetura" data-section="arquitetura" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">1</span>
+                        <span>Arquitetura em Camadas</span>
+                    </a>
+                    <a href="#explorador" data-section="explorador" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">2</span>
+                        <span>Explorador de Código</span>
+                    </a>
+                    <a href="#rastreador" data-section="rastreador" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">3</span>
+                        <span>Rastreador de Requisições</span>
+                    </a>
+                    <a href="#decisoes" data-section="decisoes" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">4</span>
+                        <span>Decisões de Engenharia</span>
+                    </a>
+                    <a href="#execucao-pratica" data-section="execucao-pratica" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">5</span>
+                        <span>Execução e Testes</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <button id="theme-toggle-desktop" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <span>Alternar Tema</span>
+                    </span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-white dark:bg-slate-900 shadow-sm">UI</span>
+                </button>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
+                    Material complementar ao Guia Teórico de GraphQL — Engenharia de Aplicações Web Backend.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-20">
+
+            <!-- Hero / Cabeçalho -->
+            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950 text-white p-8 sm:p-10 shadow-xl border border-slate-800">
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gql-500/20 border border-gql-500/40 text-fuchsia-300 text-xs font-semibold mb-4">
+                        <span>Material Complementar de Código</span>
+                        <span>•</span>
+                        <span>Node.js + Apollo Server 4</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+                        Anatomia do Projeto <span class="text-gql-500 font-mono text-2xl sm:text-3xl">sistema-academico-graphql</span>
+                    </h2>
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6">
+                        Explore linha por linha como os conceitos teóricos de <strong>SDL</strong>, <strong>Resolvers finos</strong>, <strong>injeção de contexto</strong>, <strong>DataLoader (N+1)</strong>, <strong>@deprecated</strong> e <strong>Depth Limiting</strong> ganham vida em uma API backend organizada em camadas.
+                    </p>
+                    <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-300">
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">7 Arquivos Anotados</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">Rastreador End-to-End</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">Comparador N+1 vs. Batching</span>
+                    </div>
+                </div>
+                <!-- Decoração geométrica SVG (mesma marca visual) -->
+                <svg class="hidden md:block absolute -right-12 -bottom-12 w-72 h-72 text-gql-500/10" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="50 5 90 27.5 90 72.5 50 95 10 72.5 10 27.5 50 5"></polygon>
+                    <line x1="50" y1="5" x2="90" y2="72.5"></line>
+                    <line x1="90" y1="72.5" x2="10" y2="72.5"></line>
+                    <line x1="10" y1="72.5" x2="50" y2="5"></line>
+                </svg>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 1: ARQUITETURA EM CAMADAS -->
+            <!-- ===================================================================== -->
+            <section id="arquitetura" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 01</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Arquitetura em Camadas e Mapa de Dependências</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Para evitar que a lógica de negócio fique misturada com detalhes do protocolo GraphQL ou com consultas de banco de dados, o projeto foi dividido em <strong>três camadas principais</strong> orquestradas pelo ponto de entrada <code class="font-mono text-xs bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">src/server.js</code>. Clique em qualquer camada abaixo para inspecionar sua responsabilidade e abrir seus arquivos diretamente no explorador.
+                </p>
+
+                <!-- Diagrama Interativo de Camadas -->
+                <div class="grid lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 space-y-3">
+                        <!-- Camada 0: Bootstrap -->
+                        <button onclick="selectLayer('bootstrap')" id="layer-btn-bootstrap" class="layer-card w-full text-left p-5 rounded-2xl border transition-all bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-gql-500">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 text-xs font-bold">Composição / Bootstrap</span>
+                                <span class="font-mono text-xs text-slate-400">src/server.js</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white">Express + Apollo Server 4 + Injeção de Contexto</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Instancia as dependências, aplica <code class="font-mono">depthLimit(4)</code> e cria um <code class="font-mono">DataLoader</code> novo a cada requisição HTTP.</p>
+                        </button>
+
+                        <div class="flex justify-center text-slate-400 text-xs font-mono">▼ injeta via context ▼</div>
+
+                        <!-- Camada 1: Interfaces -->
+                        <button onclick="selectLayer('interfaces')" id="layer-btn-interfaces" class="layer-card w-full text-left p-5 rounded-2xl border transition-all bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-gql-500">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 rounded-md bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">Camada de Interfaces (Adaptadores)</span>
+                                <span class="font-mono text-xs text-slate-400">src/interfaces/graphql/*</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white">typeDefs.js • resolvers.js • dataloaders.js</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Define o contrato SDL, traduz chamadas GraphQL para a camada de serviço e agrupa chaves em lote por requisição.</p>
+                        </button>
+
+                        <div class="flex justify-center text-slate-400 text-xs font-mono">▼ delega regras de negócio ▼</div>
+
+                        <!-- Camada 2: Services -->
+                        <button onclick="selectLayer('services')" id="layer-btn-services" class="layer-card w-full text-left p-5 rounded-2xl border transition-all bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-gql-500">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold">Camada de Serviços (Domínio)</span>
+                                <span class="font-mono text-xs text-slate-400">src/services/AcademicService.js</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white">AcademicService (Casos de Uso & Validações)</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Valida existência de aluno/disciplina e impede matrículas duplicadas antes de persistir. Não conhece HTTP nem Express.</p>
+                        </button>
+
+                        <div class="flex justify-center text-slate-400 text-xs font-mono">▼ solicita persistência ▼</div>
+
+                        <!-- Camada 3: Infrastructure -->
+                        <button onclick="selectLayer('infra')" id="layer-btn-infra" class="layer-card w-full text-left p-5 rounded-2xl border transition-all bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-gql-500">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Camada de Infraestrutura (Dados)</span>
+                                <span class="font-mono text-xs text-slate-400">src/infrastructure/database/AcademicRepository.js</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white">AcademicRepository (Banco Simulado + Logs SQL)</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Armazena coleções em memória e expõe métodos individuais (<code class="font-mono">findById</code>) e em lote (<code class="font-mono">findByIds</code>) com logs no terminal.</p>
+                        </button>
+                    </div>
+
+                    <!-- Painel de Detalhes da Camada Selecionada -->
+                    <div class="lg:col-span-5">
+                        <div id="layer-detail-panel" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 sticky top-6">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 2: EXPLORADOR INTERATIVO DE CÓDIGO -->
+            <!-- ===================================================================== -->
+            <section id="explorador" class="scroll-mt-20 space-y-6">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 02</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Explorador Interativo do Código-Fonte</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                    Selecione um arquivo na árvore à esquerda e <strong>clique em qualquer bloco de código</strong> para ler a explicação técnica detalhada daquele trecho à direita.
+                </p>
+
+                <!-- IDE Didática -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <!-- Barra superior estilo editor -->
+                    <div class="px-5 py-3 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                            <span id="active-file-path" class="ml-2 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">src/server.js</span>
+                        </div>
+                        <button onclick="copyActiveFile()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-gql-500 text-slate-700 dark:text-slate-200 transition-colors">
+                            Copiar arquivo completo
+                        </button>
+                    </div>
+
+                    <div class="grid lg:grid-cols-12">
+                        <!-- Coluna 1: Árvore de Arquivos -->
+                        <div class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/50 space-y-1">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-2">sistema-academico-graphql/</div>
+                            <button onclick="openFile('package.json')" data-file="package.json" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-amber-500">{}</span> package.json
+                            </button>
+                            <button onclick="openFile('src/server.js')" data-file="src/server.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-purple-500">JS</span> src/server.js
+                            </button>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2 pt-3 pb-1">interfaces/graphql/</div>
+                            <button onclick="openFile('src/interfaces/graphql/typeDefs.js')" data-file="src/interfaces/graphql/typeDefs.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-gql-500">◈</span> typeDefs.js
+                            </button>
+                            <button onclick="openFile('src/interfaces/graphql/resolvers.js')" data-file="src/interfaces/graphql/resolvers.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-gql-500">⚡</span> resolvers.js
+                            </button>
+                            <button onclick="openFile('src/interfaces/graphql/dataloaders.js')" data-file="src/interfaces/graphql/dataloaders.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-gql-500">📦</span> dataloaders.js
+                            </button>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2 pt-3 pb-1">services/</div>
+                            <button onclick="openFile('src/services/AcademicService.js')" data-file="src/services/AcademicService.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-blue-500">⚙</span> AcademicService.js
+                            </button>
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2 pt-3 pb-1">infrastructure/database/</div>
+                            <button onclick="openFile('src/infrastructure/database/AcademicRepository.js')" data-file="src/infrastructure/database/AcademicRepository.js" class="file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2">
+                                <span class="text-emerald-500">🛢</span> AcademicRepository.js
+                            </button>
+                        </div>
+
+                        <!-- Coluna 2: Código Clicável -->
+                        <div class="lg:col-span-5 bg-slate-950 text-slate-200 p-4 font-mono text-xs leading-6 overflow-x-auto max-h-[540px] overflow-y-auto space-y-2" id="code-viewer-container">
+                            <!-- Blocos clicáveis inseridos via JS -->
+                        </div>
+
+                        <!-- Coluna 3: Explicação Contextual do Bloco -->
+                        <div class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 p-5 bg-slate-50 dark:bg-slate-900/80 flex flex-col justify-between gap-4">
+                            <div id="code-explanation-panel" class="space-y-4">
+                                <!-- Preenchido via JS -->
+                            </div>
+                            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                                <button onclick="stepCodeBlock(-1)" id="code-prev-btn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold disabled:opacity-40">← Bloco anterior</button>
+                                <span id="code-block-counter" class="font-mono text-slate-500">1 / 3</span>
+                                <button onclick="stepCodeBlock(1)" id="code-next-btn" class="px-3 py-1.5 rounded-lg bg-gql-500 text-white font-semibold disabled:opacity-40">Próximo bloco →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 3: RASTREADOR INTERATIVO DE REQUISIÇÕES (END-TO-END) -->
+            <!-- ===================================================================== -->
+            <section id="rastreador" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 03</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Rastreador de Execução Ponta a Ponta</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Veja na prática o caminho exato que cada operação percorre dentro do código do projeto — desde o recebimento em <code class="font-mono text-xs">POST /graphql</code> até os logs <code class="font-mono text-xs">[DB]</code> ou <code class="font-mono text-xs">[DB BATCH]</code> no terminal e a resposta JSON final.
+                </p>
+
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <!-- Controles do Rastreador -->
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="selectScenario('painel_n1')" id="sc-btn-painel_n1" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                                🔴 PainelAlunos (USE_DATALOADER=false)
+                            </button>
+                            <button onclick="selectScenario('painel_dl')" id="sc-btn-painel_dl" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                                🟢 PainelAlunos (USE_DATALOADER=true)
+                            </button>
+                            <button onclick="selectScenario('mutation_ok')" id="sc-btn-mutation_ok" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                                ✏️ Mutation matricularAluno (Sucesso)
+                            </button>
+                            <button onclick="selectScenario('mutation_err')" id="sc-btn-mutation_err" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                                ⚠️ Mutation (Erro CONFLICT)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <!-- Coluna Esquerda: Operação + Pilha de Chamadas -->
+                        <div class="lg:col-span-6 space-y-5">
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Operação GraphQL Enviada</div>
+                                <pre id="tracer-query" class="code-scroll p-4 rounded-xl bg-slate-950 text-fuchsia-300 font-mono text-xs leading-relaxed border border-slate-800"></pre>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Rastro de Chamadas nas Camadas</div>
+                                <ol id="tracer-steps" class="space-y-2.5 text-xs"></ol>
+                            </div>
+                        </div>
+
+                        <!-- Coluna Direita: Terminal + Resposta JSON -->
+                        <div class="lg:col-span-6 space-y-5">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saída Real no Terminal (AcademicRepository.js)</span>
+                                    <span id="tracer-db-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"></span>
+                                </div>
+                                <pre id="tracer-logs" class="code-scroll p-4 rounded-xl bg-slate-950 text-amber-300 font-mono text-xs leading-6 border border-slate-800 max-h-56 overflow-y-auto"></pre>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Resposta HTTP 200 OK (JSON)</div>
+                                <pre id="tracer-response" class="code-scroll p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-800 max-h-56 overflow-y-auto"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 4: DECISÕES DE ENGENHARIA NO CÓDIGO -->
+            <!-- ===================================================================== -->
+            <section id="decisoes" class="scroll-mt-20 space-y-6">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 04</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Por que o código foi escrito assim?</h3>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-5">
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">Isolamento de Cache</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Por que <code class="font-mono text-sm">createLoaders()</code> é chamado dentro do <code class="font-mono text-sm">context</code>?</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Em <code class="font-mono text-xs">src/server.js</code>, a função <code class="font-mono text-xs">context: async () => (...)</code> roda a <strong>cada nova requisição HTTP</strong>. Se o DataLoader fosse instanciado globalmente fora do contexto, os dados em cache de uma requisição nunca expirariam e poderiam vazar informações privadas de um usuário para outro.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold">Contrato do DataLoader</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Por que usamos <code class="font-mono text-sm">Map</code> em <code class="font-mono text-sm">dataloaders.js</code>?</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            O banco de dados não garante que uma consulta <code class="font-mono text-xs">WHERE id IN (...)</code> devolva os registros na mesma ordem das chaves recebidas, nem inclui chaves inexistentes. O contrato estrito do DataLoader exige retornar um array com o <strong>mesmo tamanho e a mesma ordem</strong> do array de entrada — por isso reordenamos com <code class="font-mono text-xs">mapById</code>.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Erros Semânticos</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Por que lançar <code class="font-mono text-sm">GraphQLError</code> com <code class="font-mono text-sm">extensions.code</code>?</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Como o GraphQL normalmente responde com HTTP 200 OK mesmo em erros de regra de negócio, incluir códigos padronizados (<code class="font-mono text-xs">NOT_FOUND</code>, <code class="font-mono text-xs">CONFLICT</code>) em <code class="font-mono text-xs">extensions</code> permite que clientes web/mobile tratem erros programaticamente sem depender de texto livre.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                        <span class="inline-block px-2.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold">Evolução sem Quebra</span>
+                        <h4 class="font-bold text-slate-900 dark:text-white">Como funciona o campo <code class="font-mono text-sm">nomeCompleto @deprecated</code>?</h4>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Em <code class="font-mono text-xs">typeDefs.js</code>, o campo é sinalizado como obsoleto, enquanto em <code class="font-mono text-xs">resolvers.js</code> o resolver <code class="font-mono text-xs">Aluno.nomeCompleto: (aluno) => aluno.nome</code> faz o mapeamento transparente para o novo atributo. Clientes antigos continuam funcionando sem precisar de <code class="font-mono text-xs">/v2</code>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 5: COMO EXECUTAR E TESTAR LOCALMENTE -->
+            <!-- ===================================================================== -->
+            <section id="execucao-pratica" class="scroll-mt-20 space-y-6 pb-12">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 05</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Guia Rápido de Execução e Testes no Apollo Sandbox</h3>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-gql-500 uppercase">Passo 1 — Instalar</span>
+                            <button onclick="copyText('npm install', 'Comando npm install copiado!')" class="text-xs font-semibold text-slate-500 hover:text-gql-500">Copiar</button>
+                        </div>
+                        <pre class="p-3 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs">npm install</pre>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Instala Apollo Server 4, Express, GraphQL, DataLoader e graphql-depth-limit.</p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-rose-500 uppercase">Passo 2A — Modo N+1</span>
+                            <button onclick="copyText('npm run start:n1', 'Comando start:n1 copiado!')" class="text-xs font-semibold text-slate-500 hover:text-gql-500">Copiar</button>
+                        </div>
+                        <pre class="p-3 rounded-xl bg-slate-950 text-rose-300 font-mono text-xs">npm run start:n1</pre>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Define <code class="font-mono">USE_DATALOADER=false</code> para observar as 9 queries SQL no terminal.</p>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-500 uppercase">Passo 2B — DataLoader</span>
+                            <button onclick="copyText('npm run start:dataloader', 'Comando start:dataloader copiado!')" class="text-xs font-semibold text-slate-500 hover:text-gql-500">Copiar</button>
+                        </div>
+                        <pre class="p-3 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs">npm run start:dataloader</pre>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Define <code class="font-mono">USE_DATALOADER=true</code> e reduz para apenas 3 queries SQL em lote.</p>
+                    </div>
+                </div>
+
+                <!-- Queries prontas para copiar -->
+                <div class="grid md:grid-cols-2 gap-5">
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">Query: Painel Completo de Alunos</h4>
+                            <button onclick="copyFromElement('sandbox-query-1', 'Query PainelAlunos copiada!')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:text-gql-500">Copiar Query</button>
+                        </div>
+                        <pre id="sandbox-query-1" class="code-scroll p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs leading-relaxed">query PainelAlunos {
+  alunos {
+    id
+    nome
+    matriculas {
+      semestre
+      status
+      disciplina {
+        codigo
+        nome
+      }
+    }
+  }
+}</pre>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-sm text-slate-900 dark:text-white">Mutation: Matricular Aluno</h4>
+                            <button onclick="copyFromElement('sandbox-query-2', 'Mutation NovaMatricula copiada!')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:text-gql-500">Copiar Mutation</button>
+                        </div>
+                        <pre id="sandbox-query-2" class="code-scroll p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs leading-relaxed">mutation NovaMatricula {
+  matricularAluno(input: {
+    alunoId: "3"
+    disciplinaId: "101"
+    semestre: "2026.2"
+  }) {
+    id
+    semestre
+    status
+    disciplina {
+      codigo
+      nome
+    }
+  }
+}</pre>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script Principal Interativo -->
+    <script>
+        // =========================================================================
+        // 1. TEMA (DARK/LIGHT), MENU MOBILE E UTILITÁRIO DE CÓPIA SEM ALERT()
+        // =========================================================================
+        const htmlEl = document.documentElement;
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            htmlEl.classList.add('dark');
+        }
+
+        function toggleTheme() {
+            htmlEl.classList.toggle('dark');
+        }
+        document.getElementById('theme-toggle-desktop')?.addEventListener('click', toggleTheme);
+        document.getElementById('theme-toggle-mobile')?.addEventListener('click', toggleTheme);
+
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const openDrawer = () => mobileDrawer.classList.remove('hidden');
+        const closeDrawer = () => mobileDrawer.classList.add('hidden');
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', openDrawer);
+        document.getElementById('mobile-close-btn')?.addEventListener('click', closeDrawer);
+        document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', closeDrawer);
+        document.querySelectorAll('.mobile-nav-link').forEach(l => l.addEventListener('click', closeDrawer));
+
+        // Observador de seção ativa na sidebar
+        const sections = document.querySelectorAll('section[id]');
+        const navItems = document.querySelectorAll('.nav-item');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    navItems.forEach(item => {
+                        const isActive = item.getAttribute('data-section') === id;
+                        item.classList.toggle('bg-gql-50', isActive);
+                        item.classList.toggle('dark:bg-gql-500/15', isActive);
+                        item.classList.toggle('text-gql-600', isActive);
+                        item.classList.toggle('dark:text-fuchsia-300', isActive);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+        sections.forEach(sec => observer.observe(sec));
+
+        // Cópia segura para iframe usando document.execCommand('copy')
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('copy-toast');
+            document.getElementById('copy-toast-text').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex', 'toast-enter');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'toast-enter');
+            }, 2400);
+        }
+
+        function copyText(text, feedbackMsg) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast(feedbackMsg || 'Copiado!');
+            } catch (err) {
+                showToast('Não foi possível copiar automaticamente.');
+            }
+        }
+
+        function copyFromElement(elementId, feedbackMsg) {
+            const el = document.getElementById(elementId);
+            if (el) copyText(el.textContent, feedbackMsg);
+        }
+
+        // =========================================================================
+        // 2. SEÇÃO 1: DIAGRAMA INTERATIVO DE CAMADAS
+        // =========================================================================
+        const layerDetails = {
+            bootstrap: {
+                badge: 'Composição / Bootstrap',
+                title: 'src/server.js',
+                summary: 'É a única parte da aplicação que conhece todas as peças e as conecta (Composition Root).',
+                points: [
+                    'Instancia AcademicRepository e o injeta em AcademicService.',
+                    'Configura o ApolloServer com typeDefs, resolvers e a regra de segurança depthLimit(4).',
+                    'Monta o endpoint /graphql sobre Express usando expressMiddleware.',
+                    'Recria os DataLoaders a cada requisição dentro da função context().'
+                ],
+                openFileKey: 'src/server.js'
+            },
+            interfaces: {
+                badge: 'Camada de Interfaces',
+                title: 'Contrato, Resolvers e DataLoaders',
+                summary: 'Atua como adaptador de entrada do protocolo GraphQL — equivalente aos Controllers no REST ou Handlers no gRPC.',
+                points: [
+                    'typeDefs.js: define tipos, enums, inputs, operações raiz e o campo @deprecated.',
+                    'resolvers.js: mantém resolvers enxutos que apenas delegam ao academicService ou aos loaders.',
+                    'dataloaders.js: agrupa chamadas .load(id) no mesmo tick do Event Loop em consultas em lote.'
+                ],
+                openFileKey: 'src/interfaces/graphql/resolvers.js'
+            },
+            services: {
+                badge: 'Camada de Serviços',
+                title: 'src/services/AcademicService.js',
+                summary: 'Concentra todas as regras de negócio e validações de domínio de forma reutilizável e testável.',
+                points: [
+                    'Verifica se o aluno e a disciplina realmente existem antes de matricular.',
+                    'Bloqueia matrículas duplicadas no mesmo semestre lançando GraphQLError com code CONFLICT.',
+                    'Isola os resolvers de conhecerem detalhes de como os dados são armazenados.'
+                ],
+                openFileKey: 'src/services/AcademicService.js'
+            },
+            infra: {
+                badge: 'Camada de Infraestrutura',
+                title: 'src/infrastructure/database/AcademicRepository.js',
+                summary: 'Abstrai o acesso a dados (em memória para fins didáticos) e imprime logs SQL simulados.',
+                points: [
+                    'Fornece métodos individuais (findDisciplinaById) para evidenciar o problema N+1.',
+                    'Fornece métodos em lote (findDisciplinasByIds) que simulam SQL WHERE id IN (...).',
+                    'Pode ser substituído por PostgreSQL/Prisma/TypeORM sem alterar os resolvers.'
+                ],
+                openFileKey: 'src/infrastructure/database/AcademicRepository.js'
+            }
+        };
+
+        function selectLayer(key) {
+            document.querySelectorAll('.layer-card').forEach(btn => {
+                const isSelected = btn.id === `layer-btn-${key}`;
+                btn.classList.toggle('ring-2', isSelected);
+                btn.classList.toggle('ring-gql-500', isSelected);
+                btn.classList.toggle('border-gql-500', isSelected);
+            });
+
+            const info = layerDetails[key];
+            const panel = document.getElementById('layer-detail-panel');
+            panel.innerHTML = `
+                <div class="inline-block px-2.5 py-0.5 rounded bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">${info.badge}</div>
+                <h4 class="font-bold text-lg text-slate-900 dark:text-white">${info.title}</h4>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${info.summary}</p>
+                <ul class="space-y-2 text-xs text-slate-600 dark:text-slate-400">
+                    ${info.points.map(p => `<li class="flex items-start gap-2"><span class="text-gql-500 font-bold">•</span><span>${p}</span></li>`).join('')}
+                </ul>
+                <div class="pt-2">
+                    <a href="#explorador" onclick="openFile('${info.openFileKey}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gql-500 hover:bg-gql-600 text-white text-xs font-semibold transition-colors">
+                        Inspecionar código no Explorador →
+                    </a>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 3. SEÇÃO 2: EXPLORADOR INTERATIVO DE CÓDIGO (TODOS OS 7 ARQUIVOS)
+        // =========================================================================
+        const projectFiles = {
+            'package.json': {
+                layer: 'Configuração do Projeto',
+                blocks: [
+                    {
+                        title: 'Scripts de Demonstração (N+1 vs DataLoader)',
+                        tag: 'Alternância via Variável de Ambiente',
+                        explanation: 'Os scripts start:n1 e start:dataloader permitem ligar ou desligar o DataLoader pela variável USE_DATALOADER sem editar nenhuma linha de código, facilitando a comparação ao vivo nos logs do terminal.',
+                        tip: 'No Windows PowerShell, se necessário, você pode rodar: $env:USE_DATALOADER="false"; node src/server.js',
+                        code: `{
+  "name": "sistema-academico-graphql",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:n1": "USE_DATALOADER=false node src/server.js",
+    "start:dataloader": "USE_DATALOADER=true node src/server.js"
+  },`
+                    },
+                    {
+                        title: 'Dependências Essenciais do Servidor',
+                        tag: 'Stack Mínima de Produção',
+                        explanation: 'Utiliza @apollo/server (v4) integrado ao express, a implementação oficial de referência graphql, o dataloader para batching e graphql-depth-limit para barrar ataques cíclicos profundos.',
+                        tip: 'Apollo Server 4 é agnóstico de framework HTTP; por isso importamos o adaptador @apollo/server/express4.',
+                        code: `  "dependencies": {
+    "@apollo/server": "^4.11.0",
+    "dataloader": "^2.2.2",
+    "express": "^4.21.0",
+    "graphql": "^16.9.0",
+    "graphql-depth-limit": "^1.1.0"
+  }
+}`
+                    }
+                ]
+            },
+            'src/server.js': {
+                layer: 'Composição / Bootstrap',
+                blocks: [
+                    {
+                        title: '1. Importações e Composição das Camadas',
+                        tag: 'Injeção de Dependência Manual',
+                        explanation: 'O server.js conecta todas as peças: cria uma instância única de AcademicRepository e a injeta em AcademicService. Também lê process.env.USE_DATALOADER para controlar o modo didático.',
+                        tip: 'Como o repositório é injetado no construtor do serviço, fica trivial passar um mock em testes unitários.',
+                        code: `const express = require('express');
+const { ApolloServer } = require('@apollo/server');
+const { expressMiddleware } = require('@apollo/server/express4');
+const depthLimit = require('graphql-depth-limit');
+
+const AcademicRepository = require('./infrastructure/database/AcademicRepository');
+const AcademicService = require('./services/AcademicService');
+const typeDefs = require('./interfaces/graphql/typeDefs');
+const resolvers = require('./interfaces/graphql/resolvers');
+const { createLoaders } = require('./interfaces/graphql/dataloaders');
+
+async function startServer() {
+  const app = express();
+  app.use(express.json());
+
+  const repository = new AcademicRepository();
+  const academicService = new AcademicService(repository);
+  const useDataLoader = process.env.USE_DATALOADER !== 'false';`
+                    },
+                    {
+                        title: '2. Inicialização do Apollo Server com Depth Limit',
+                        tag: 'Segurança na Fase de Validação',
+                        explanation: 'Ao passar validationRules: [depthLimit(4)], qualquer consulta com mais de 4 níveis de aninhamento é rejeitada estaticamente sobre a AST antes de acionar qualquer resolver ou consultar o banco.',
+                        tip: 'Em Apollo Server 4, é obrigatório aguardar await apolloServer.start() antes de registrar o expressMiddleware.',
+                        code: `  const apolloServer = new ApolloServer({
+    typeDefs,
+    resolvers,
+    validationRules: [depthLimit(4)]
+  });
+
+  await apolloServer.start();`
+                    },
+                    {
+                        title: '3. Middleware /graphql e Contexto por Requisição',
+                        tag: 'Ponto Crítico de Arquitetura',
+                        explanation: 'A função context executa a cada requisição HTTP. Ela entrega academicService, a flag useDataLoader e uma instância NOVA de createLoaders(academicService) para garantir batching e cache isolados por requisição.',
+                        tip: 'Fazer bind em "0.0.0.0" prepara a aplicação para rodar também dentro de contêineres Docker.',
+                        code: `  app.use(
+    '/graphql',
+    expressMiddleware(apolloServer, {
+      context: async () => ({
+        academicService,
+        useDataLoader,
+        loaders: createLoaders(academicService)
+      })
+    })
+  );
+
+  const PORT = process.env.PORT || 4000;
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(\`Sistema Acadêmico GraphQL rodando em http://localhost:\${PORT}/graphql\`);
+    console.log(\`Modo DataLoader: \${useDataLoader ? 'ATIVADO (Batching)' : 'DESATIVADO (Problema N+1)'}\`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Erro ao iniciar o servidor:', err);
+  process.exit(1);
+});`
+                    }
+                ]
+            },
+            'src/interfaces/graphql/typeDefs.js': {
+                layer: 'Camada de Interfaces — Contrato SDL',
+                blocks: [
+                    {
+                        title: '1. Enum e Tipos de Entidade Relacional',
+                        tag: 'Tipagem Forte & Non-Null (!)',
+                        explanation: 'Define StatusMatricula como conjunto fechado de valores e modela Disciplina e Matricula. Observe o campo Matricula.disciplina: ele representa uma aresta do grafo que conecta dois tipos.',
+                        tip: 'O comentário #graphql no início da template string habilita syntax highlighting em IDEs como o VS Code.',
+                        code: `const typeDefs = \`#graphql
+  enum StatusMatricula {
+    ATIVA
+    TRANCADA
+    CONCLUIDA
+  }
+
+  type Disciplina {
+    id: ID!
+    codigo: String!
+    nome: String!
+    cargaHoraria: Int!
+  }
+
+  type Matricula {
+    id: ID!
+    semestre: String!
+    status: StatusMatricula!
+    disciplina: Disciplina!
+  }`
+                    },
+                    {
+                        title: '2. Tipo Aluno e Evolução com @deprecated',
+                        tag: 'Versionless API',
+                        explanation: 'O campo nomeCompleto está marcado com a diretiva @deprecated, orientando clientes a migrarem para o campo nome sem quebrar aplicações antigas. Já matriculas: [Matricula!]! garante que a lista nunca seja nula e não contenha itens nulos.',
+                        tip: 'Ferramentas como o Apollo Sandbox exibem automaticamente o motivo da depreciação na documentação interativa.',
+                        code: `  type Aluno {
+    id: ID!
+    nome: String!
+    email: String!
+    matriculaFuncional: String!
+    # Exemplo de evolução de schema sem versionamento na URL
+    nomeCompleto: String! @deprecated(reason: "Use o campo 'nome'.")
+    matriculas: [Matricula!]!
+  }`
+                    },
+                    {
+                        title: '3. Input Type e Operações Raiz (Query e Mutation)',
+                        tag: 'Pontos de Entrada do Grafo',
+                        explanation: 'MatriculaInput agrupa os dados de entrada da mutação de forma limpa e extensível. Query concentra operações de leitura (paralelizáveis) e Mutation concentra escrita (executada sequencialmente).',
+                        tip: 'Usar um objeto input único nas Mutations facilita adicionar novos parâmetros opcionais no futuro sem quebrar a assinatura.',
+                        code: `  input MatriculaInput {
+    alunoId: ID!
+    disciplinaId: ID!
+    semestre: String!
+  }
+
+  type Query {
+    alunos: [Aluno!]!
+    aluno(id: ID!): Aluno
+    disciplinas: [Disciplina!]!
+  }
+
+  type Mutation {
+    matricularAluno(input: MatriculaInput!): Matricula!
+  }
+\`;
+
+module.exports = typeDefs;`
+                    }
+                ]
+            },
+            'src/interfaces/graphql/resolvers.js': {
+                layer: 'Camada de Interfaces — Adaptadores Finos',
+                blocks: [
+                    {
+                        title: '1. Resolvers Raiz (Query e Mutation)',
+                        tag: 'Resolvers Enxutos',
+                        explanation: 'Nenhuma validação ou busca direta no banco acontece aqui. Cada função recebe (parent, args, context), extrai academicService do context e delega a execução imediatamente.',
+                        tip: 'Os parâmetros não utilizados são nomeados como _ e __ por convenção em JavaScript.',
+                        code: `const resolvers = {
+  Query: {
+    alunos: (_, __, { academicService }) => academicService.listarAlunos(),
+    aluno: (_, { id }, { academicService }) => academicService.buscarAlunoPorId(id),
+    disciplinas: (_, __, { academicService }) => academicService.listarDisciplinas()
+  },
+
+  Mutation: {
+    matricularAluno: (_, { input }, { academicService }) => {
+      return academicService.matricularAluno(input);
+    }
+  },`
+                    },
+                    {
+                        title: '2. Field Resolvers de Aluno (Compatibilidade e N+1)',
+                        tag: 'Resolução sob Demanda',
+                        explanation: 'nomeCompleto faz alias para aluno.nome (mantendo o campo @deprecated vivo). Já matriculas só é executado se o cliente pedir o subcampo matriculas na query — alternando entre DataLoader (lote) ou chamada direta (N+1).',
+                        tip: 'O primeiro argumento (aluno) é o objeto parent retornado pelo resolver Query.alunos ou Query.aluno.',
+                        code: `  Aluno: {
+    // Mantém compatibilidade com clientes legados (campo @deprecated)
+    nomeCompleto: (aluno) => aluno.nome,
+
+    matriculas: (aluno, _, { academicService, loaders, useDataLoader }) => {
+      if (useDataLoader) {
+        return loaders.matriculasPorAlunoLoader.load(aluno.id);
+      }
+      return academicService.listarMatriculasPorAluno(aluno.id);
+    }
+  },`
+                    },
+                    {
+                        title: '3. Field Resolver de Matricula.disciplina',
+                        tag: 'Segundo Nível do Grafo',
+                        explanation: 'Para cada matrícula retornada, resolve o objeto Disciplina usando matricula.disciplinaId. Com DataLoader ativado, mesmo que 2 alunos cursem a mesma disciplina (ex: ID 101), o ID é deduplicado e buscado uma única vez.',
+                        tip: 'Sem DataLoader, 5 matrículas disparam 5 SELECTs individuais na tabela disciplinas.',
+                        code: `  Matricula: {
+    disciplina: (matricula, _, { academicService, loaders, useDataLoader }) => {
+      if (useDataLoader) {
+        return loaders.disciplinaLoader.load(matricula.disciplinaId);
+      }
+      return academicService.buscarDisciplinaPorId(matricula.disciplinaId);
+    }
+  }
+};
+
+module.exports = resolvers;`
+                    }
+                ]
+            },
+            'src/interfaces/graphql/dataloaders.js': {
+                layer: 'Camada de Interfaces — Otimização N+1',
+                blocks: [
+                    {
+                        title: '1. disciplinaLoader (Relação 1-para-1)',
+                        tag: 'Batching + Reordenação com Map',
+                        explanation: 'Recebe um array de disciplinaIds coletados no mesmo tick do Event Loop, faz uma única chamada buscarDisciplinasEmLote e usa um Map para garantir que cada posição do retorno corresponda exatamente ao ID solicitado.',
+                        tip: 'Retornar null quando um ID não for encontrado mantém o comprimento do array idêntico ao de disciplinaIds.',
+                        code: `const DataLoader = require('dataloader');
+
+function createLoaders(academicService) {
+  const disciplinaLoader = new DataLoader(async (disciplinaIds) => {
+    const disciplinas = await academicService.buscarDisciplinasEmLote(disciplinaIds);
+    const mapById = new Map(disciplinas.map((d) => [d.id, d]));
+    return disciplinaIds.map((id) => mapById.get(String(id)) || null);
+  });`
+                    },
+                    {
+                        title: '2. matriculasPorAlunoLoader (Relação 1-para-N)',
+                        tag: 'Agrupamento em Listas por Chave',
+                        explanation: 'Como um aluno pode ter várias matrículas (ou nenhuma), inicializamos um Map com arrays vazios [] para cada alunoId e distribuímos as matrículas retornadas em seus respectivos grupos.',
+                        tip: 'Retornar [] (e não null) para alunos sem matrícula respeita o contrato non-null [Matricula!]! definido no SDL.',
+                        code: `  const matriculasPorAlunoLoader = new DataLoader(async (alunoIds) => {
+    const matriculas = await academicService.listarMatriculasPorAlunosEmLote(alunoIds);
+    const grouped = new Map();
+
+    for (const id of alunoIds) {
+      grouped.set(String(id), []);
+    }
+    for (const m of matriculas) {
+      if (grouped.has(m.alunoId)) {
+        grouped.get(m.alunoId).push(m);
+      }
+    }
+
+    return alunoIds.map((id) => grouped.get(String(id)));
+  });
+
+  return {
+    disciplinaLoader,
+    matriculasPorAlunoLoader
+  };
+}
+
+module.exports = { createLoaders };`
+                    }
+                ]
+            },
+            'src/services/AcademicService.js': {
+                layer: 'Camada de Serviços — Regras de Negócio',
+                blocks: [
+                    {
+                        title: '1. Métodos de Consulta (Leitura)',
+                        tag: 'Fachada de Domínio',
+                        explanation: 'Expõe operações semânticas em português alinhadas ao domínio acadêmico (listarAlunos, buscarDisciplinasEmLote), delegando o acesso físico ao repositório injetado no construtor.',
+                        tip: 'Caso regras de autorização (ex: filtrar alunos por campus) precisem ser adicionadas, este é o local centralizado.',
+                        code: `const { GraphQLError } = require('graphql');
+
+class AcademicService {
+  constructor(repository) {
+    this.repository = repository;
+  }
+
+  async listarAlunos() {
+    return this.repository.findAllAlunos();
+  }
+
+  async buscarAlunoPorId(id) {
+    return this.repository.findAlunoById(id);
+  }
+
+  async listarDisciplinas() {
+    return this.repository.findAllDisciplinas();
+  }
+
+  async buscarDisciplinaPorId(id) {
+    return this.repository.findDisciplinaById(id);
+  }
+
+  async buscarDisciplinasEmLote(ids) {
+    return this.repository.findDisciplinasByIds(ids);
+  }
+
+  async listarMatriculasPorAluno(alunoId) {
+    return this.repository.findMatriculasByAlunoId(alunoId);
+  }
+
+  async listarMatriculasPorAlunosEmLote(alunoIds) {
+    return this.repository.findMatriculasByAlunoIds(alunoIds);
+  }`
+                    },
+                    {
+                        title: '2. Caso de Uso matricularAluno com Validações',
+                        tag: 'Invariantes de Negócio + GraphQLError',
+                        explanation: 'Aplica três regras obrigatórias antes de gravar: (1) o aluno precisa existir, (2) a disciplina precisa existir e (3) o aluno não pode já estar matriculado na mesma disciplina no mesmo semestre.',
+                        tip: 'Os códigos NOT_FOUND e CONFLICT em extensions permitem que o frontend exiba alertas específicos para cada erro.',
+                        code: `  async matricularAluno({ alunoId, disciplinaId, semestre }) {
+    const aluno = await this.repository.findAlunoById(alunoId);
+    if (!aluno) {
+      throw new GraphQLError(\`Aluno com ID '\${alunoId}' não encontrado.\`, {
+        extensions: { code: 'NOT_FOUND' }
+      });
+    }
+
+    const disciplina = await this.repository.findDisciplinaById(disciplinaId);
+    if (!disciplina) {
+      throw new GraphQLError(\`Disciplina com ID '\${disciplinaId}' não encontrada.\`, {
+        extensions: { code: 'NOT_FOUND' }
+      });
+    }
+
+    const existente = await this.repository.findMatricula(alunoId, disciplinaId, semestre);
+    if (existente) {
+      throw new GraphQLError('Aluno já está matriculado nesta disciplina neste semestre.', {
+        extensions: { code: 'CONFLICT' }
+      });
+    }
+
+    return this.repository.createMatricula({ alunoId, disciplinaId, semestre });
+  }
+}
+
+module.exports = AcademicService;`
+                    }
+                ]
+            },
+            'src/infrastructure/database/AcademicRepository.js': {
+                layer: 'Camada de Infraestrutura — Dados em Memória',
+                blocks: [
+                    {
+                        title: '1. Massa de Dados Inicial (Seed)',
+                        tag: '3 Alunos • 4 Disciplinas • 5 Matrículas',
+                        explanation: 'Inicializa os dados em memória para que a aplicação funcione imediatamente sem precisar configurar PostgreSQL/Docker. Note que Ana (1) e Bruno (2) cursam ambos a disciplina 101 (EAWB) — cenário perfeito para ver a deduplicação do DataLoader.',
+                        tip: 'Por estar em memória, novas matrículas criadas via Mutation existem enquanto o processo Node.js estiver rodando.',
+                        code: `class AcademicRepository {
+  constructor() {
+    this.alunos = [
+      { id: '1', nome: 'Ana Clara Silva', email: 'ana.silva@iff.edu.br', matriculaFuncional: '2026001' },
+      { id: '2', nome: 'Bruno Souza', email: 'bruno.souza@iff.edu.br', matriculaFuncional: '2026002' },
+      { id: '3', nome: 'Carla Mendes', email: 'carla.mendes@iff.edu.br', matriculaFuncional: '2026003' }
+    ];
+
+    this.disciplinas = [
+      { id: '101', codigo: 'EAWB', nome: 'Engenharia de Aplicações Web Backend', cargaHoraria: 80 },
+      { id: '102', codigo: 'SEG', nome: 'Segurança da Informação', cargaHoraria: 60 },
+      { id: '103', codigo: 'PWEB', nome: 'Programação Web', cargaHoraria: 80 },
+      { id: '104', codigo: 'BPM', nome: 'Gestão de Processos de Negócio', cargaHoraria: 60 }
+    ];
+
+    this.matriculas = [
+      { id: '1001', alunoId: '1', disciplinaId: '101', semestre: '2026.2', status: 'ATIVA' },
+      { id: '1002', alunoId: '1', disciplinaId: '102', semestre: '2026.2', status: 'ATIVA' },
+      { id: '1003', alunoId: '2', disciplinaId: '101', semestre: '2026.2', status: 'ATIVA' },
+      { id: '1004', alunoId: '2', disciplinaId: '103', semestre: '2026.2', status: 'ATIVA' },
+      { id: '1005', alunoId: '3', disciplinaId: '104', semestre: '2026.2', status: 'ATIVA' }
+    ];
+  }`
+                    },
+                    {
+                        title: '2. Métodos Individuais vs. Métodos em Lote (Batch)',
+                        tag: 'Instrumentação Didática de Logs',
+                        explanation: 'Cada método imprime um log SQL equivalente ([DB] ou [DB BATCH]). Nos métodos em lote, [...new Set(ids.map(String))] remove IDs duplicados simulando o comportamento otimizado de uma cláusula SQL IN (...).',
+                        tip: 'Compare a quantidade de linhas [DB] no terminal ao rodar npm run start:n1 versus npm run start:dataloader.',
+                        code: `  async findAllAlunos() {
+    console.log('[DB] SELECT * FROM alunos;');
+    return this.alunos;
+  }
+
+  async findDisciplinaById(id) {
+    console.log(\`[DB] SELECT * FROM disciplinas WHERE id = '\${id}';\`);
+    return this.disciplinas.find((d) => d.id === String(id)) || null;
+  }
+
+  async findDisciplinasByIds(ids) {
+    const uniqueIds = [...new Set(ids.map(String))];
+    console.log(\`[DB BATCH] SELECT * FROM disciplinas WHERE id IN (\${uniqueIds.map((i) => \`'\${i}'\`).join(', ')});\`);
+    return this.disciplinas.filter((d) => uniqueIds.includes(d.id));
+  }
+
+  async findMatriculasByAlunoId(alunoId) {
+    console.log(\`[DB] SELECT * FROM matriculas WHERE aluno_id = '\${alunoId}';\`);
+    return this.matriculas.filter((m) => m.alunoId === String(alunoId));
+  }
+
+  async findMatriculasByAlunoIds(alunoIds) {
+    const uniqueIds = [...new Set(alunoIds.map(String))];
+    console.log(\`[DB BATCH] SELECT * FROM matriculas WHERE aluno_id IN (\${uniqueIds.map((i) => \`'\${i}'\`).join(', ')});\`);
+    return this.matriculas.filter((m) => uniqueIds.includes(m.alunoId));
+  }`
+                    },
+                    {
+                        title: '3. Escrita (Criação de Nova Matrícula)',
+                        tag: 'Persistência de Mutation',
+                        explanation: 'Gera um novo ID sequencial (ex: 1006), registra o log [DB] INSERT INTO matriculas..., adiciona o objeto ao array em memória e retorna o registro criado para o resolver serializar.',
+                        tip: 'O objeto retornado contém disciplinaId, permitindo que a Mutation ainda resolva o subcampo disciplina { codigo nome } no retorno!',
+                        code: `  async findMatricula(alunoId, disciplinaId, semestre) {
+    return this.matriculas.find(
+      (m) => m.alunoId === String(alunoId) && m.disciplinaId === String(disciplinaId) && m.semestre === semestre
+    );
+  }
+
+  async createMatricula({ alunoId, disciplinaId, semestre }) {
+    const novaMatricula = {
+      id: String(1000 + this.matriculas.length + 1),
+      alunoId: String(alunoId),
+      disciplinaId: String(disciplinaId),
+      semestre,
+      status: 'ATIVA'
+    };
+    console.log(\`[DB] INSERT INTO matriculas (id, aluno_id, disciplina_id, semestre) VALUES ('\${novaMatricula.id}', '\${alunoId}', '\${disciplinaId}', '\${semestre}');\`);
+    this.matriculas.push(novaMatricula);
+    return novaMatricula;
+  }
+}
+
+module.exports = AcademicRepository;`
+                    }
+                ]
+            }
+        };
+
+        let activeFileKey = 'src/server.js';
+        let activeBlockIndex = 0;
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function openFile(fileKey, blockIdx = 0) {
+            activeFileKey = fileKey;
+            activeBlockIndex = blockIdx;
+            document.getElementById('active-file-path').textContent = fileKey;
+
+            // Destaca botão na árvore
+            document.querySelectorAll('.file-tree-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-file') === fileKey;
+                btn.className = `file-tree-btn w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all flex items-center gap-2 ${
+                    isSelected
+                        ? 'bg-gql-500/15 text-gql-600 dark:text-fuchsia-300 font-bold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`;
+            });
+
+            renderCodeViewer();
+        }
+
+        function renderCodeViewer() {
+            const fileObj = projectFiles[activeFileKey];
+            const container = document.getElementById('code-viewer-container');
+            container.innerHTML = fileObj.blocks.map((blk, idx) => `
+                <div onclick="selectCodeBlock(${idx})" id="code-blk-${idx}" class="code-block-hotspot px-3 py-2 ${idx === activeBlockIndex ? 'active' : ''}">
+                    <div class="text-[10px] uppercase tracking-wider text-fuchsia-400/80 mb-1 select-none">▸ ${blk.title}</div>
+                    <pre class="whitespace-pre font-mono text-xs leading-5">${escapeHtml(blk.code)}</pre>
+                </div>
+            `).join('');
+
+            renderCodeExplanation();
+        }
+
+        function selectCodeBlock(idx) {
+            activeBlockIndex = idx;
+            document.querySelectorAll('.code-block-hotspot').forEach((el, i) => {
+                el.classList.toggle('active', i === idx);
+            });
+            renderCodeExplanation();
+        }
+
+        function stepCodeBlock(delta) {
+            const total = projectFiles[activeFileKey].blocks.length;
+            const next = Math.max(0, Math.min(total - 1, activeBlockIndex + delta));
+            selectCodeBlock(next);
+            document.getElementById(`code-blk-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function renderCodeExplanation() {
+            const fileObj = projectFiles[activeFileKey];
+            const blk = fileObj.blocks[activeBlockIndex];
+            const total = fileObj.blocks.length;
+
+            document.getElementById('code-block-counter').textContent = `${activeBlockIndex + 1} / ${total}`;
+            document.getElementById('code-prev-btn').disabled = activeBlockIndex === 0;
+            document.getElementById('code-next-btn').disabled = activeBlockIndex === total - 1;
+
+            document.getElementById('code-explanation-panel').innerHTML = `
+                <div class="space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${fileObj.layer}</div>
+                    <div class="inline-block px-2.5 py-0.5 rounded bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">${blk.tag}</div>
+                    <h4 class="font-bold text-base text-slate-900 dark:text-white pt-1">${blk.title}</h4>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${blk.explanation}</p>
+                <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <strong>Ponto de Atenção:</strong> ${blk.tip}
+                </div>
+            `;
+        }
+
+        function copyActiveFile() {
+            const fileObj = projectFiles[activeFileKey];
+            const fullCode = fileObj.blocks.map(b => b.code).join('\n\n');
+            copyText(fullCode, `Código de ${activeFileKey} copiado!`);
+        }
+
+        // =========================================================================
+        // 4. SEÇÃO 3: RASTREADOR INTERATIVO DE REQUISIÇÕES (END-TO-END)
+        // =========================================================================
+        const scenarios = {
+            painel_n1: {
+                query: `query PainelAlunos {
+  alunos {
+    id
+    nome
+    matriculas {
+      semestre
+      disciplina { codigo nome }
+    }
+  }
+}`,
+                badgeText: '9 queries SQL (Problema N+1)',
+                badgeClass: 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300',
+                steps: [
+                    '<strong>server.js:</strong> Valida a AST com <code>depthLimit(4)</code> (profundidade = 3 ✓) e injeta <code>useDataLoader: false</code>.',
+                    '<strong>resolvers.js → Query.alunos:</strong> Chama <code>academicService.listarAlunos()</code> → <strong>1 SELECT</strong> (retorna 3 alunos).',
+                    '<strong>resolvers.js → Aluno.matriculas (3x):</strong> Executa 1 vez por aluno chamando <code>listarMatriculasPorAluno(id)</code> → <strong>+3 SELECTs</strong> (retorna 5 matrículas).',
+                    '<strong>resolvers.js → Matricula.disciplina (5x):</strong> Executa 1 vez por matrícula chamando <code>buscarDisciplinaPorId(id)</code> → <strong>+5 SELECTs</strong> (inclusive buscando disciplina 101 duas vezes!).'
+                ],
+                logs: `[DB] SELECT * FROM alunos;
+[DB] SELECT * FROM matriculas WHERE aluno_id = '1';
+[DB] SELECT * FROM matriculas WHERE aluno_id = '2';
+[DB] SELECT * FROM matriculas WHERE aluno_id = '3';
+[DB] SELECT * FROM disciplinas WHERE id = '101';
+[DB] SELECT * FROM disciplinas WHERE id = '102';
+[DB] SELECT * FROM disciplinas WHERE id = '101';
+[DB] SELECT * FROM disciplinas WHERE id = '103';
+[DB] SELECT * FROM disciplinas WHERE id = '104';`,
+                response: {
+                    data: {
+                        alunos: [
+                            { id: "1", nome: "Ana Clara Silva", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "EAWB", nome: "Engenharia de Aplicações Web Backend" } }, { semestre: "2026.2", disciplina: { codigo: "SEG", nome: "Segurança da Informação" } }] },
+                            { id: "2", nome: "Bruno Souza", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "EAWB", nome: "Engenharia de Aplicações Web Backend" } }, { semestre: "2026.2", disciplina: { codigo: "PWEB", nome: "Programação Web" } }] },
+                            { id: "3", nome: "Carla Mendes", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "BPM", nome: "Gestão de Processos de Negócio" } }] }
+                        ]
+                    }
+                }
+            },
+            painel_dl: {
+                query: `query PainelAlunos {
+  alunos {
+    id
+    nome
+    matriculas {
+      semestre
+      disciplina { codigo nome }
+    }
+  }
+}`,
+                badgeText: '3 queries SQL (O(1) por nível)',
+                badgeClass: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
+                steps: [
+                    '<strong>server.js:</strong> Valida a AST e cria novos DataLoaders no <code>context</code> com <code>useDataLoader: true</code>.',
+                    '<strong>resolvers.js → Query.alunos:</strong> Chama <code>academicService.listarAlunos()</code> → <strong>1 SELECT</strong> (retorna 3 alunos).',
+                    '<strong>dataloaders.js → matriculasPorAlunoLoader:</strong> Enfileira os IDs <code>[\'1\', \'2\', \'3\']</code> no mesmo tick e dispara <strong>1 SELECT IN</strong>.',
+                    '<strong>dataloaders.js → disciplinaLoader:</strong> Enfileira <code>[\'101\', \'102\', \'101\', \'103\', \'104\']</code>, deduplica o \'101\' no cache per-request e dispara apenas <strong>1 SELECT IN</strong>!'
+                ],
+                logs: `[DB] SELECT * FROM alunos;
+[DB BATCH] SELECT * FROM matriculas WHERE aluno_id IN ('1', '2', '3');
+[DB BATCH] SELECT * FROM disciplinas WHERE id IN ('101', '102', '103', '104');`,
+                response: {
+                    data: {
+                        alunos: [
+                            { id: "1", nome: "Ana Clara Silva", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "EAWB", nome: "Engenharia de Aplicações Web Backend" } }, { semestre: "2026.2", disciplina: { codigo: "SEG", nome: "Segurança da Informação" } }] },
+                            { id: "2", nome: "Bruno Souza", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "EAWB", nome: "Engenharia de Aplicações Web Backend" } }, { semestre: "2026.2", disciplina: { codigo: "PWEB", nome: "Programação Web" } }] },
+                            { id: "3", nome: "Carla Mendes", matriculas: [{ semestre: "2026.2", disciplina: { codigo: "BPM", nome: "Gestão de Processos de Negócio" } }] }
+                        ]
+                    }
+                }
+            },
+            mutation_ok: {
+                query: `mutation NovaMatricula {
+  matricularAluno(input: {
+    alunoId: "3"
+    disciplinaId: "101"
+    semestre: "2026.2"
+  }) {
+    id
+    status
+    disciplina { codigo nome }
+  }
+}`,
+                badgeText: '3 leituras + 1 INSERT',
+                badgeClass: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+                steps: [
+                    '<strong>resolvers.js → Mutation.matricularAluno:</strong> Repassa <code>input</code> para <code>academicService.matricularAluno(input)</code>.',
+                    '<strong>AcademicService.js:</strong> Confirma que Aluno \'3\' existe, Disciplina \'101\' existe e não há duplicidade em 2026.2.',
+                    '<strong>AcademicRepository.js:</strong> Cria matrícula <code>id: "1006"</code> e grava em <code>this.matriculas</code>.',
+                    '<strong>resolvers.js → Matricula.disciplina:</strong> Resolve o subcampo <code>disciplina</code> pedido no retorno da Mutation.'
+                ],
+                logs: `[DB] SELECT * FROM alunos WHERE id = '3';
+[DB] SELECT * FROM disciplinas WHERE id = '101';
+[DB] INSERT INTO matriculas (id, aluno_id, disciplina_id, semestre) VALUES ('1006', '3', '101', '2026.2');
+[DB BATCH] SELECT * FROM disciplinas WHERE id IN ('101');`,
+                response: {
+                    data: {
+                        matricularAluno: {
+                            id: "1006",
+                            status: "ATIVA",
+                            disciplina: {
+                                codigo: "EAWB",
+                                nome: "Engenharia de Aplicações Web Backend"
+                            }
+                        }
+                    }
+                }
+            },
+            mutation_err: {
+                query: `mutation MatriculaDuplicada {
+  matricularAluno(input: {
+    alunoId: "1"
+    disciplinaId: "101"
+    semestre: "2026.2"
+  }) {
+    id
+    status
+  }
+}`,
+                badgeText: 'Erro de Domínio (CONFLICT)',
+                badgeClass: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
+                steps: [
+                    '<strong>AcademicService.js:</strong> Valida existência do Aluno \'1\' e da Disciplina \'101\' (ambos existem).',
+                    '<strong>AcademicService.js:</strong> <code>findMatricula(\'1\', \'101\', \'2026.2\')</code> encontra a matrícula 1001 já existente.',
+                    '<strong>AcademicService.js:</strong> Lança <code>GraphQLError</code> com <code>extensions: { code: "CONFLICT" }</code>.',
+                    '<strong>Apollo Server:</strong> Intercepta a exceção, retorna HTTP 200 OK com <code>data: null</code> e o erro estruturado no array <code>errors</code>.'
+                ],
+                logs: `[DB] SELECT * FROM alunos WHERE id = '1';
+[DB] SELECT * FROM disciplinas WHERE id = '101';
+// INSERT não foi executado — regra de negócio bloqueou duplicidade!`,
+                response: {
+                    data: null,
+                    errors: [
+                        {
+                            message: "Aluno já está matriculado nesta disciplina neste semestre.",
+                            path: ["matricularAluno"],
+                            extensions: {
+                                code: "CONFLICT"
+                            }
+                        }
+                    ]
+                }
+            }
+        };
+
+        function selectScenario(key) {
+            const sc = scenarios[key];
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                const active = btn.id === `sc-btn-${key}`;
+                btn.className = `scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                    active
+                        ? 'bg-gql-500 text-white border-gql-500 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-gql-500'
+                }`;
+            });
+
+            document.getElementById('tracer-query').textContent = sc.query;
+            document.getElementById('tracer-logs').textContent = sc.logs;
+            document.getElementById('tracer-response').textContent = JSON.stringify(sc.response, null, 2);
+
+            const badge = document.getElementById('tracer-db-badge');
+            badge.textContent = sc.badgeText;
+            badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${sc.badgeClass}`;
+
+            document.getElementById('tracer-steps').innerHTML = sc.steps.map((st, idx) => `
+                <li class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-start gap-3">
+                    <span class="w-5 h-5 shrink-0 rounded-full bg-gql-500/15 text-gql-600 dark:text-fuchsia-300 font-mono font-bold flex items-center justify-center text-[11px]">${idx + 1}</span>
+                    <span class="text-slate-600 dark:text-slate-300 leading-relaxed">${st}</span>
+                </li>
+            `).join('');
+        }
+
+        // =========================================================================
+        // INICIALIZAÇÃO
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            selectLayer('bootstrap');
+            openFile('src/server.js', 0);
+            selectScenario('painel_n1');
+        });
+    </script>
+</body>
+</html>
