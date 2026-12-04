@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resolução Comentada — Lab GraphQL sobre gRPC | Engenharia Web Backend</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes Google: Inter e JetBrains Mono (identidade visual unificada) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Configuração do Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gql: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            500: '#e10098',
+                            600: '#c00081',
+                            700: '#9d006a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Barra de rolagem consistente */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        .code-scroll {
+            overflow-x: auto;
+        }
+        /* Blocos clicáveis no explorador de código */
+        .code-block-hotspot {
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.15s ease;
+            border-radius: 0 6px 6px 0;
+        }
+        .code-block-hotspot:hover {
+            background-color: rgba(225, 0, 152, 0.12);
+            border-left-color: rgba(225, 0, 152, 0.6);
+        }
+        .code-block-hotspot.active {
+            background-color: rgba(225, 0, 152, 0.22);
+            border-left-color: #e10098;
+        }
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: fadeInSlide 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200 font-sans antialiased transition-colors duration-200">
+
+    <!-- Toast de feedback (substitui alert) -->
+    <div id="copy-toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl border border-slate-700 dark:border-slate-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="copy-toast-text">Copiado para a área de transferência!</span>
+    </div>
+
+    <!-- Barra Superior Mobile -->
+    <header class="lg:hidden sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gql-500 flex items-center justify-center text-white font-bold shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                    <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                    <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                    <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                </svg>
+            </div>
+            <span class="font-bold text-slate-900 dark:text-white tracking-tight">Gabarito Lab GraphQL</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="theme-toggle-mobile" aria-label="Alternar tema" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            </button>
+            <button id="mobile-menu-btn" aria-label="Abrir menu" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Menu Mobile Drawer -->
+    <div id="mobile-drawer" class="fixed inset-0 z-50 hidden lg:hidden">
+        <div id="mobile-drawer-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <aside class="fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center justify-between mb-6">
+                    <span class="font-bold text-lg text-slate-900 dark:text-white">Resolução Comentada</span>
+                    <button id="mobile-close-btn" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <nav class="space-y-1.5">
+                    <a href="#visao-geral" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">1. Arquitetura da Solução</a>
+                    <a href="#gabarito-codigo" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">2. Código Comentado (3 Arquivos)</a>
+                    <a href="#validacao-etapas" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">3. Simulador de Validação</a>
+                    <a href="#rubrica" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800">4. Checklist e Rubrica</a>
+                </nav>
+            </div>
+            <div class="pt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                Gabarito — Lab GraphQL sobre gRPC
+            </div>
+        </aside>
+    </div>
+
+    <div class="max-w-7xl mx-auto flex">
+        <!-- Sidebar Desktop Fixa -->
+        <aside class="hidden lg:flex lg:flex-col w-72 shrink-0 sticky top-0 h-screen border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-6 justify-between overflow-y-auto">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 rounded-xl bg-gql-500 flex items-center justify-center text-white shadow-md shadow-gql-500/20">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                            <circle cx="12" cy="2" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="7" r="1.5" fill="currentColor"></circle>
+                            <circle cx="21" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="12" cy="22" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="17" r="1.5" fill="currentColor"></circle>
+                            <circle cx="3" cy="7" r="1.5" fill="currentColor"></circle>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-slate-900 dark:text-white leading-tight">Resolução Comentada</h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Lab GraphQL + gRPC</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">
+                    Navegação do Gabarito
+                </div>
+                <nav class="space-y-1" id="desktop-nav">
+                    <a href="#visao-geral" data-section="visao-geral" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">1</span>
+                        <span>Arquitetura da Solução</span>
+                    </a>
+                    <a href="#gabarito-codigo" data-section="gabarito-codigo" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">2</span>
+                        <span>Código Comentado</span>
+                    </a>
+                    <a href="#validacao-etapas" data-section="validacao-etapas" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">3</span>
+                        <span>Simulador de Validação</span>
+                    </a>
+                    <a href="#rubrica" data-section="rubrica" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <span class="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center">4</span>
+                        <span>Checklist e Rubrica</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <button id="theme-toggle-desktop" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <svg class="w-4 h-4 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <span>Alternar Tema</span>
+                    </span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-white dark:bg-slate-900 shadow-sm">UI</span>
+                </button>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
+                    Gabarito oficial comentado — Engenharia de Aplicações Web Backend.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-20">
+
+            <!-- Hero / Cabeçalho -->
+            <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-fuchsia-950 text-white p-8 sm:p-10 shadow-xl border border-slate-800">
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold mb-4">
+                        <span>Gabarito Oficial Comentado</span>
+                        <span>•</span>
+                        <span>Etapas 1, 2 e 3</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+                        Resolução: BFF <span class="text-gql-500">GraphQL</span> sobre Microsserviços <span class="text-emerald-400">gRPC</span>
+                    </h2>
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6">
+                        Explore a resolução passo a passo dos três arquivos da camada GraphQL (<code class="font-mono text-sm text-fuchsia-300">typeDefs.js</code>, <code class="font-mono text-sm text-fuchsia-300">resolvers.js</code> e <code class="font-mono text-sm text-fuchsia-300">dataloaders.js</code>), compare os logs reais antes e depois do <strong>DataLoader</strong> e verifique todos os critérios de avaliação.
+                    </p>
+                    <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-300">
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">SDL + @deprecated</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">Resolvers Finos</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">N+1 → CheckStockBatch</span>
+                        <span class="px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur">depthLimit(4) & Docker</span>
+                    </div>
+                </div>
+                <!-- Decoração geométrica SVG -->
+                <svg class="hidden md:block absolute -right-12 -bottom-12 w-72 h-72 text-gql-500/10" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="50 5 90 27.5 90 72.5 50 95 10 72.5 10 27.5 50 5"></polygon>
+                    <line x1="50" y1="5" x2="90" y2="72.5"></line>
+                    <line x1="90" y1="72.5" x2="10" y2="72.5"></line>
+                    <line x1="10" y1="72.5" x2="50" y2="5"></line>
+                </svg>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 1: ARQUITETURA DA SOLUÇÃO -->
+            <!-- ===================================================================== -->
+            <section id="visao-geral" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 01</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Como a Solução se Encaixa no Projeto Base</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    No template fornecido (<code class="font-mono text-xs bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 rounded">template-lab-graphql-grpc-v2.zip</code>), toda a infraestrutura gRPC, o servidor Express/Apollo base e os arquivos Docker já estavam prontos. A resolução atua exclusivamente na pasta <code class="font-mono text-xs bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 px-1.5 py-0.5 rounded font-semibold">servico-pedidos/src/interfaces/graphql/</code>, conectando o grafo GraphQL aos serviços de domínio sem quebrar as 4 rotas REST existentes.
+                </p>
+
+                <!-- Fluxo Visual em 3 Colunas -->
+                <div class="grid md:grid-cols-3 gap-5">
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-gql-500/40 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-md bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">Arquivo 1 (SDL)</span>
+                            <a href="#gabarito-codigo" onclick="openFile('typeDefs.js')" class="text-xs font-semibold text-gql-500 hover:underline">Ver código →</a>
+                        </div>
+                        <h4 class="font-mono font-bold text-sm text-slate-900 dark:text-white">typeDefs.js</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Define o contrato estrito: <code class="font-mono">OrderStatus</code>, tipos de saída (<code class="font-mono">Order</code>, <code class="font-mono">Product</code>, <code class="font-mono">ProductUpdate</code>, <code class="font-mono">BatchUpdateSummary</code>, <code class="font-mono">LiveOrderResult</code>), <code class="font-mono">input</code>s, operações raiz e o campo legado <code class="font-mono">productCode @deprecated</code>.
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-gql-500/40 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-md bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">Arquivo 2 (Adaptadores)</span>
+                            <a href="#gabarito-codigo" onclick="openFile('resolvers.js')" class="text-xs font-semibold text-gql-500 hover:underline">Ver código →</a>
+                        </div>
+                        <h4 class="font-mono font-bold text-sm text-slate-900 dark:text-white">resolvers.js</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Conecta <code class="font-mono">Query</code> e <code class="font-mono">Mutation</code> aos serviços injetados no <code class="font-mono">context</code>. Em <code class="font-mono">Order.product</code>, demonstra o gargalo N+1 (Etapa 1) e depois delega ao <code class="font-mono">productLoader</code> (Etapa 2).
+                        </p>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-gql-500/40 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-md bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">Arquivo 3 (Batching)</span>
+                            <a href="#gabarito-codigo" onclick="openFile('dataloaders.js')" class="text-xs font-semibold text-gql-500 hover:underline">Ver código →</a>
+                        </div>
+                        <h4 class="font-mono font-bold text-sm text-slate-900 dark:text-white">dataloaders.js</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            Agrupa todas as chamadas <code class="font-mono">.load(productId)</code> do mesmo tick em <strong>1 chamada gRPC</strong> <code class="font-mono">CheckStockBatch</code> e usa <code class="font-mono">Map</code> para devolver os resultados exatamente na mesma ordem dos IDs recebidos.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Banner de Integração com os 4 Padrões gRPC -->
+                <div class="p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Reaproveitamento de Microsserviços</div>
+                        <p class="text-sm text-slate-700 dark:text-slate-300">
+                            Os 4 padrões gRPC da aula anterior continuam intactos no <code class="font-mono text-xs">InventoryIntegrationService.js</code> — agora expostos tanto via REST quanto pelo grafo GraphQL:
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0 text-[11px] font-mono">
+                        <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Unary → createOrder</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Server Stream → productUpdates</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Client Stream → processBatchUpdate</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Bidi Stream → processLiveOrders</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 2: EXPLORADOR COMENTADO DO GABARITO -->
+            <!-- ===================================================================== -->
+            <section id="gabarito-codigo" class="scroll-mt-20 space-y-6">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 02</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Código Comentado da Resolução</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                    Alterne entre os três arquivos implementados e <strong>clique em qualquer bloco de código</strong> para ler a justificativa técnica, os critérios de avaliação atendidos e as armadilhas mais comuns.
+                </p>
+
+                <!-- IDE de Resolução Comentada -->
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <!-- Barra superior -->
+                    <div class="px-5 py-3 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                            <span id="active-file-path" class="ml-2 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200">servico-pedidos/src/interfaces/graphql/typeDefs.js</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- Toggle Etapa 1 vs Etapa 2 visível apenas em resolvers.js -->
+                            <div id="resolver-stage-toggle" class="hidden inline-flex rounded-lg bg-slate-200 dark:bg-slate-950 p-0.5 text-[11px] font-semibold">
+                                <button onclick="setResolverStage('etapa1')" id="btn-stage-etapa1" class="px-2.5 py-1 rounded-md transition-all">Etapa 1 (N+1)</button>
+                                <button onclick="setResolverStage('etapa2')" id="btn-stage-etapa2" class="px-2.5 py-1 rounded-md transition-all">Etapa 2 (DataLoader)</button>
+                            </div>
+                            <button onclick="copyActiveFile()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-gql-500 text-slate-700 dark:text-slate-200 transition-colors">
+                                Copiar arquivo
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-12">
+                        <!-- Coluna 1: Seleção dos 3 arquivos -->
+                        <div class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 p-4 bg-slate-50/70 dark:bg-slate-950/50 space-y-1.5">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2 pb-2">interfaces/graphql/</div>
+                            <button onclick="openFile('typeDefs.js')" data-file="typeDefs.js" class="file-tree-btn w-full text-left px-3 py-2.5 rounded-xl font-mono text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2"><span class="text-gql-500">◈</span> typeDefs.js</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">25%</span>
+                            </button>
+                            <button onclick="openFile('resolvers.js')" data-file="resolvers.js" class="file-tree-btn w-full text-left px-3 py-2.5 rounded-xl font-mono text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2"><span class="text-gql-500">⚡</span> resolvers.js</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">25%</span>
+                            </button>
+                            <button onclick="openFile('dataloaders.js')" data-file="dataloaders.js" class="file-tree-btn w-full text-left px-3 py-2.5 rounded-xl font-mono text-xs transition-all flex items-center justify-between">
+                                <span class="flex items-center gap-2"><span class="text-gql-500">📦</span> dataloaders.js</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">30%</span>
+                            </button>
+
+                            <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 px-2 space-y-2">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Já fornecidos prontos</div>
+                                <div class="text-[11px] font-mono text-slate-400 space-y-1">
+                                    <div>✓ protos/inventory.proto</div>
+                                    <div>✓ servico-inventario/server.js</div>
+                                    <div>✓ InventoryIntegrationService.js</div>
+                                    <div>✓ servico-pedidos/server.js</div>
+                                    <div>✓ docker-compose.yml</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coluna 2: Código Clicável -->
+                        <div class="lg:col-span-5 bg-slate-950 text-slate-200 p-4 font-mono text-xs leading-6 overflow-x-auto max-h-[560px] overflow-y-auto space-y-2" id="code-viewer-container">
+                            <!-- Inserido via JS -->
+                        </div>
+
+                        <!-- Coluna 3: Explicação Contextual -->
+                        <div class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 p-5 bg-slate-50 dark:bg-slate-900/80 flex flex-col justify-between gap-4">
+                            <div id="code-explanation-panel" class="space-y-4">
+                                <!-- Inserido via JS -->
+                            </div>
+                            <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                                <button onclick="stepCodeBlock(-1)" id="code-prev-btn" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-semibold disabled:opacity-40">← Anterior</button>
+                                <span id="code-block-counter" class="font-mono text-slate-500">1 / 3</span>
+                                <button onclick="stepCodeBlock(1)" id="code-next-btn" class="px-3 py-1.5 rounded-lg bg-gql-500 text-white font-semibold disabled:opacity-40">Próximo →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 3: SIMULADOR DE VALIDAÇÃO (ETAPAS 1, 2 E 3) -->
+            <!-- ===================================================================== -->
+            <section id="validacao-etapas" class="scroll-mt-20 space-y-8">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 03</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Simulador de Validação e Evidências Esperadas</h3>
+                </div>
+
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Compare as consultas exatas, os logs gerados pelos serviços (<code class="font-mono text-xs">servico-pedidos</code> e <code class="font-mono text-xs">servico-inventario</code>) e as respostas esperadas em cada etapa do arquivo <code class="font-mono text-xs">EVIDENCIAS.md</code>.
+                </p>
+
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden">
+                    <!-- Seletor de Cenários -->
+                    <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+                        <button onclick="selectScenario('etapa1_n1')" id="sc-btn-etapa1_n1" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                            🔴 Etapa 1: Query orders (N+1)
+                        </button>
+                        <button onclick="selectScenario('etapa2_dl')" id="sc-btn-etapa2_dl" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                            🟢 Etapa 2: DataLoader (CheckStockBatch)
+                        </button>
+                        <button onclick="selectScenario('etapa2_mutations')" id="sc-btn-etapa2_mutations" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                            ⚡ Mutations (Unary / Lote / Bidi)
+                        </button>
+                        <button onclick="selectScenario('etapa2_depth')" id="sc-btn-etapa2_depth" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                            🛡️ Etapa 2: Bloqueio depthLimit(4)
+                        </button>
+                        <button onclick="selectScenario('etapa3_docker')" id="sc-btn-etapa3_docker" class="scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all">
+                            🐳 Etapa 3: Docker Compose
+                        </button>
+                    </div>
+
+                    <div class="p-6 grid lg:grid-cols-12 gap-6">
+                        <!-- Esquerda: Entrada / Query + Análise -->
+                        <div class="lg:col-span-6 space-y-5">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span id="sc-input-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Operação GraphQL / Comando</span>
+                                    <button onclick="copyFromElement('tracer-query', 'Operação copiada!')" class="text-xs font-semibold text-gql-500 hover:underline">Copiar</button>
+                                </div>
+                                <pre id="tracer-query" class="code-scroll p-4 rounded-xl bg-slate-950 text-fuchsia-300 font-mono text-xs leading-relaxed border border-slate-800"></pre>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">O que Observar na Evidência</div>
+                                <ol id="tracer-steps" class="space-y-2.5 text-xs"></ol>
+                            </div>
+                        </div>
+
+                        <!-- Direita: Logs + Resposta -->
+                        <div class="lg:col-span-6 space-y-5">
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Logs de Terminal Esperados</span>
+                                    <span id="tracer-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"></span>
+                                </div>
+                                <pre id="tracer-logs" class="code-scroll p-4 rounded-xl bg-slate-950 text-amber-300 font-mono text-xs leading-6 border border-slate-800 max-h-56 overflow-y-auto"></pre>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Resposta Esperada (Apollo Sandbox / CLI)</div>
+                                <pre id="tracer-response" class="code-scroll p-4 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-800 max-h-56 overflow-y-auto"></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
+            <!-- SEÇÃO 4: CHECKLIST E RUBRICA INTERATIVA -->
+            <!-- ===================================================================== -->
+            <section id="rubrica" class="scroll-mt-20 space-y-6 pb-12">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-gql-500">Seção 04</span>
+                        <h3 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Checklist de Autoavaliação e Rubrica</h3>
+                    </div>
+                    <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Pontuação Estimada:</span>
+                        <span id="rubric-score" class="text-xl font-extrabold font-mono text-gql-500">0%</span>
+                    </div>
+                </div>
+
+                <!-- Barra de Progresso -->
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div id="rubric-bar" class="h-full bg-gradient-to-r from-gql-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4" id="rubric-list">
+                    <!-- Itens da rubrica gerados via JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. TEMA, MENU MOBILE E CÓPIA SEGURA (SEM ALERT)
+        // =========================================================================
+        const htmlEl = document.documentElement;
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            htmlEl.classList.add('dark');
+        }
+
+        function toggleTheme() {
+            htmlEl.classList.toggle('dark');
+        }
+        document.getElementById('theme-toggle-desktop')?.addEventListener('click', toggleTheme);
+        document.getElementById('theme-toggle-mobile')?.addEventListener('click', toggleTheme);
+
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const openDrawer = () => mobileDrawer.classList.remove('hidden');
+        const closeDrawer = () => mobileDrawer.classList.add('hidden');
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', openDrawer);
+        document.getElementById('mobile-close-btn')?.addEventListener('click', closeDrawer);
+        document.getElementById('mobile-drawer-backdrop')?.addEventListener('click', closeDrawer);
+        document.querySelectorAll('.mobile-nav-link').forEach(l => l.addEventListener('click', closeDrawer));
+
+        // Destaque da seção ativa na sidebar
+        const sections = document.querySelectorAll('section[id]');
+        const navItems = document.querySelectorAll('.nav-item');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    navItems.forEach(item => {
+                        const isActive = item.getAttribute('data-section') === id;
+                        item.classList.toggle('bg-gql-50', isActive);
+                        item.classList.toggle('dark:bg-gql-500/15', isActive);
+                        item.classList.toggle('text-gql-600', isActive);
+                        item.classList.toggle('dark:text-fuchsia-300', isActive);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+        sections.forEach(sec => observer.observe(sec));
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('copy-toast');
+            document.getElementById('copy-toast-text').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex', 'toast-enter');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'toast-enter');
+            }, 2400);
+        }
+
+        function copyText(text, msg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(msg || 'Copiado!');
+            } catch (e) {
+                showToast('Não foi possível copiar automaticamente.');
+            }
+        }
+
+        function copyFromElement(id, msg) {
+            const el = document.getElementById(id);
+            if (el) copyText(el.textContent, msg);
+        }
+
+        // =========================================================================
+        // 2. EXPLORADOR COMENTADO DOS 3 ARQUIVOS DO GABARITO
+        // =========================================================================
+        let activeFileKey = 'typeDefs.js';
+        let activeBlockIndex = 0;
+        let resolverStage = 'etapa2'; // 'etapa1' ou 'etapa2'
+
+        const gabaritoFiles = {
+            'typeDefs.js': {
+                fullPath: 'servico-pedidos/src/interfaces/graphql/typeDefs.js',
+                layer: 'Critério 1 — Modelagem SDL e Evolução (25%)',
+                blocks: [
+                    {
+                        title: '1. Enum OrderStatus e Tipo Product',
+                        tag: 'Tipagem Estrita & Nulabilidade',
+                        explanation: 'OrderStatus restringe o estado do pedido a três valores válidos. Em Product, productId, available e stockQuantity são obrigatórios (!), enquanto message é opcional (anulável) para cenários em que o inventário não envie descrição textual.',
+                        pitfall: 'Esquecer o operador ! em campos obrigatórios enfraquece o contrato. Note que os nomes em camelCase (stockQuantity) alinham-se ao mapeamento feito pelo InventoryIntegrationService.',
+                        code: `const typeDefs = \`#graphql
+  enum OrderStatus {
+    CONFIRMED
+    REJECTED
+    PENDING
+  }
+
+  type Product {
+    productId: ID!
+    available: Boolean!
+    stockQuantity: Int!
+    message: String
+  }`
+                    },
+                    {
+                        title: '2. Tipo Order com Campo @deprecated e Relacionamento',
+                        tag: 'Etapa 2 — Evolução sem Quebra',
+                        explanation: 'Order expõe o subcampo relacional product: Product (anulável para suportar falha parcial caso o microsserviço gRPC esteja indisponível). O campo productCode usa @deprecated(reason: "...") para demonstrar evolução contínua sem versionar a URL (/v2).',
+                        pitfall: 'Se product fosse marcado como Product! (non-null) e o servico-inventario falhasse, o erro borbulharia e anularia toda a lista de pedidos!',
+                        code: `  type Order {
+    id: ID!
+    productId: ID!
+    # Etapa 2: Campo legado mantido para retrocompatibilidade
+    productCode: ID! @deprecated(reason: "Use o campo 'productId'.")
+    quantity: Int!
+    status: OrderStatus!
+    createdAt: String!
+    # Resolvido sob demanda via gRPC (N+1 na Etapa 1 -> DataLoader na Etapa 2)
+    product: Product
+  }`
+                    },
+                    {
+                        title: '3. Tipos de Streaming e Inputs de Entrada',
+                        tag: 'Mapeamento dos Fluxos gRPC',
+                        explanation: 'Modela os contratos de resposta dos fluxos Server Streaming (ProductUpdate), Client Streaming (BatchUpdateSummary) e Bidirectional Streaming (LiveOrderResult), além dos Input Object Types exclusivos para argumentos de escrita.',
+                        pitfall: 'Em GraphQL, nunca é permitido usar um "type" comum como argumento de Mutation — é obrigatório declarar com a palavra-chave "input".',
+                        code: `  type ProductUpdate {
+    productId: ID!
+    category: String!
+    stockQuantity: Int!
+    timestamp: String
+  }
+
+  type BatchUpdateSummary {
+    totalProcessed: Int!
+    message: String!
+  }
+
+  type LiveOrderResult {
+    orderId: ID!
+    status: String!
+    message: String!
+  }
+
+  input CreateOrderInput {
+    productId: ID!
+    quantity: Int!
+  }
+
+  input LiveOrderInput {
+    orderId: ID!
+    productId: ID!
+    quantity: Int!
+  }`
+                    },
+                    {
+                        title: '4. Operações Raiz: Query e Mutation',
+                        tag: 'Pontos de Entrada do Grafo',
+                        explanation: 'Separa claramente leituras (Query) de operações com efeito colateral (Mutation). Observe [Order!]! garantindo que a lista nunca seja null nem contenha elementos null.',
+                        pitfall: 'Todos os nomes de campos definidos em Query e Mutation precisam bater exatamente com as chaves exportadas em resolvers.js.',
+                        code: `  type Query {
+    orders: [Order!]!
+    order(id: ID!): Order
+    productUpdates(category: String): [ProductUpdate!]!
+  }
+
+  type Mutation {
+    createOrder(input: CreateOrderInput!): Order!
+    processBatchUpdate: BatchUpdateSummary!
+    processLiveOrders(orders: [LiveOrderInput!]!): [LiveOrderResult!]!
+  }
+\`;
+
+module.exports = typeDefs;`
+                    }
+                ]
+            },
+            'dataloaders.js': {
+                fullPath: 'servico-pedidos/src/interfaces/graphql/dataloaders.js',
+                layer: 'Critério 3 — Otimização N+1 com DataLoader (30%)',
+                blocks: [
+                    {
+                        title: '1. Batch Function sobre CheckStockBatch (gRPC)',
+                        tag: 'Agrupamento no Event Loop',
+                        explanation: 'A função createProductLoader é chamada dentro do context() do Apollo Server a cada requisição HTTP. Quando múltiplos resolvers Order.product invocam .load(productId) no mesmo tick, o DataLoader agrupa os IDs únicos e executa uma única chamada gRPC CheckStockBatch.',
+                        pitfall: 'Nunca instancie o DataLoader fora da função context() no server.js, pois isso faria o cache durar para sempre e vazar dados entre requisições diferentes.',
+                        code: `const DataLoader = require('dataloader');
+
+function createProductLoader(inventoryService) {
+  return new DataLoader(async (productIds) => {
+    console.log(
+      \`[DataLoader] Agrupando \${productIds.length} IDs em 1 chamada gRPC CheckStockBatch:\`,
+      productIds
+    );
+
+    const results = await inventoryService.checkStockBatch(productIds);`
+                    },
+                    {
+                        title: '2. Reordenação Obrigatória com Map',
+                        tag: 'Contrato Estrito do DataLoader',
+                        explanation: 'O DataLoader exige duas garantias absolutas no array retornado: (1) mesmo comprimento de productIds e (2) cada índice i corresponde exatamente ao resultado de productIds[i]. Indexar em um Map e mapear sobre productIds garante complexidade O(N) e retorna null para IDs inexistentes.',
+                        pitfall: 'Retornar "results" diretamente sem reordenar com Map pode associar o estoque do Produto A ao Pedido do Produto B ou lançar erro de tamanho incompatível.',
+                        code: `    const byId = new Map(results.map((item) => [String(item.productId), item]));
+
+    return productIds.map((id) => byId.get(String(id)) || null);
+  });
+}
+
+module.exports = { createProductLoader };`
+                    }
+                ]
+            }
+        };
+
+        // Resolvers dinâmicos para alternar Etapa 1 vs Etapa 2
+        function getResolversFileObj() {
+            const isEtapa1 = resolverStage === 'etapa1';
+            return {
+                fullPath: 'servico-pedidos/src/interfaces/graphql/resolvers.js',
+                layer: 'Critério 2 — Resolvers Finos e Integração (25%)',
+                blocks: [
+                    {
+                        title: '1. Resolvers de Leitura (Query)',
+                        tag: 'Delegação Pura via Context',
+                        explanation: 'Cada resolver de Query atua apenas como adaptador de entrada: extrai orderService ou inventoryService do 3º argumento (context) e delega a execução. productUpdates reaproveita diretamente o Server Streaming gRPC.',
+                        pitfall: 'Evite importar ou instanciar o cliente gRPC diretamente dentro de resolvers.js — use sempre a instância injetada via context.',
+                        code: `const resolvers = {
+  Query: {
+    orders: async (_, __, { orderService }) => {
+      return orderService.listOrders();
+    },
+
+    order: async (_, { id }, { orderService }) => {
+      return orderService.findById(id);
+    },
+
+    productUpdates: async (_, { category }, { inventoryService }) => {
+      return inventoryService.streamProductUpdates(category);
+    },
+  },`
+                    },
+                    {
+                        title: '2. Resolvers de Escrita (Mutation)',
+                        tag: 'Unary, Client Streaming e Bidirectional',
+                        explanation: 'createOrder valida a disponibilidade no servico-inventario via Unary RPC (checkStock) e persiste o pedido em orderService com status CONFIRMED ou REJECTED. processBatchUpdate e processLiveOrders delegam aos fluxos de streaming já prontos.',
+                        pitfall: 'Para testar processBatchUpdate, lembre-se de executar antes "npm run generate:batch" dentro de servico-pedidos para criar lote-produtos.json.',
+                        code: `  Mutation: {
+    createOrder: async (_, { input }, { orderService, inventoryService }) => {
+      const stock = await inventoryService.checkStock(input.productId, input.quantity);
+
+      return orderService.createOrder({
+        productId: input.productId,
+        quantity: input.quantity,
+        status: stock.available ? 'CONFIRMED' : 'REJECTED',
+      });
+    },
+
+    processBatchUpdate: async (_, __, { inventoryService }) => {
+      return inventoryService.updateStockBatch();
+    },
+
+    processLiveOrders: async (_, { orders }, { inventoryService }) => {
+      return inventoryService.processLiveOrders(orders);
+    },
+  },`
+                    },
+                    {
+                        title: isEtapa1
+                            ? '3. Field Resolver Order.product — ETAPA 1 (Problema N+1)'
+                            : '3. Field Resolver Order.product — ETAPA 2 (Otimizado com DataLoader)',
+                        tag: isEtapa1 ? 'Etapa 1 — Evidenciando N+1' : 'Etapa 2 — Batching O(1)',
+                        explanation: isEtapa1
+                            ? 'Na Etapa 1, Order.product chama inventoryService.checkStock individualmente para cada pedido. Como existem 5 pedidos iniciais, 1 query dispara 5 chamadas gRPC separadas (incluindo PROD-001 duas vezes).'
+                            : 'Na Etapa 2, trocamos a chamada individual por loaders.productLoader.load(parentOrder.productId). O DataLoader deduplica PROD-001 e dispara apenas 1 chamada CheckStockBatch para os 4 IDs únicos. Também adicionamos productCode para suportar o campo @deprecated.',
+                        pitfall: isEtapa1
+                            ? 'Use o botão "Etapa 2 (DataLoader)" no topo do editor para comparar exatamente a linha que muda na Etapa 2.'
+                            : 'Observe que se o cliente NÃO pedir o subcampo "product" na query, este resolver nem chega a ser invocado (zero chamadas gRPC).',
+                        code: isEtapa1
+                            ? `  Order: {
+    product: async (parentOrder, _, { inventoryService }) => {
+      // ETAPA 1: Chamada gRPC individual por pedido (evidencia o problema N+1)
+      console.log(\`[Resolver Order.product] Chamada gRPC individual para \${parentOrder.productId}\`);
+      return inventoryService.checkStock(parentOrder.productId, parentOrder.quantity);
+    },
+  },
+};
+
+module.exports = resolvers;`
+                            : `  Order: {
+    // Etapa 2: Mantém compatibilidade com o campo @deprecated
+    productCode: (parentOrder) => parentOrder.productId,
+
+    product: async (parentOrder, _, { loaders }) => {
+      // ETAPA 2: Agrupa em lote via DataLoader (1 chamada CheckStockBatch)
+      return loaders.productLoader.load(parentOrder.productId);
+    },
+  },
+};
+
+module.exports = resolvers;`
+                    }
+                ]
+            };
+        }
+
+        function getCurrentFileObj() {
+            if (activeFileKey === 'resolvers.js') return getResolversFileObj();
+            return gabaritoFiles[activeFileKey];
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function openFile(fileKey, blockIdx = 0) {
+            activeFileKey = fileKey;
+            activeBlockIndex = blockIdx;
+
+            const fileObj = getCurrentFileObj();
+            document.getElementById('active-file-path').textContent = fileObj.fullPath;
+
+            // Exibe toggle de etapa apenas em resolvers.js
+            const stageToggle = document.getElementById('resolver-stage-toggle');
+            if (fileKey === 'resolvers.js') {
+                stageToggle.classList.remove('hidden');
+                updateStageButtons();
+            } else {
+                stageToggle.classList.add('hidden');
+            }
+
+            document.querySelectorAll('.file-tree-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-file') === fileKey;
+                btn.className = `file-tree-btn w-full text-left px-3 py-2.5 rounded-xl font-mono text-xs transition-all flex items-center justify-between ${
+                    isSelected
+                        ? 'bg-gql-500/15 text-gql-600 dark:text-fuchsia-300 font-bold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                }`;
+            });
+
+            renderCodeViewer();
+        }
+
+        function setResolverStage(stage) {
+            resolverStage = stage;
+            updateStageButtons();
+            activeBlockIndex = 2; // Foca automaticamente no bloco Order.product
+            renderCodeViewer();
+        }
+
+        function updateStageButtons() {
+            const b1 = document.getElementById('btn-stage-etapa1');
+            const b2 = document.getElementById('btn-stage-etapa2');
+            const is1 = resolverStage === 'etapa1';
+            b1.className = `px-2.5 py-1 rounded-md transition-all ${is1 ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`;
+            b2.className = `px-2.5 py-1 rounded-md transition-all ${!is1 ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'}`;
+        }
+
+        function renderCodeViewer() {
+            const fileObj = getCurrentFileObj();
+            if (activeBlockIndex >= fileObj.blocks.length) activeBlockIndex = 0;
+
+            const container = document.getElementById('code-viewer-container');
+            container.innerHTML = fileObj.blocks.map((blk, idx) => `
+                <div onclick="selectCodeBlock(${idx})" id="code-blk-${idx}" class="code-block-hotspot px-3 py-2 ${idx === activeBlockIndex ? 'active' : ''}">
+                    <div class="text-[10px] uppercase tracking-wider text-fuchsia-400/80 mb-1 select-none">▸ ${blk.title}</div>
+                    <pre class="whitespace-pre font-mono text-xs leading-5">${escapeHtml(blk.code)}</pre>
+                </div>
+            `).join('');
+
+            renderCodeExplanation();
+        }
+
+        function selectCodeBlock(idx) {
+            activeBlockIndex = idx;
+            document.querySelectorAll('.code-block-hotspot').forEach((el, i) => {
+                el.classList.toggle('active', i === idx);
+            });
+            renderCodeExplanation();
+        }
+
+        function stepCodeBlock(delta) {
+            const total = getCurrentFileObj().blocks.length;
+            const next = Math.max(0, Math.min(total - 1, activeBlockIndex + delta));
+            selectCodeBlock(next);
+            document.getElementById(`code-blk-${next}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function renderCodeExplanation() {
+            const fileObj = getCurrentFileObj();
+            const blk = fileObj.blocks[activeBlockIndex];
+            const total = fileObj.blocks.length;
+
+            document.getElementById('code-block-counter').textContent = `${activeBlockIndex + 1} / ${total}`;
+            document.getElementById('code-prev-btn').disabled = activeBlockIndex === 0;
+            document.getElementById('code-next-btn').disabled = activeBlockIndex === total - 1;
+
+            document.getElementById('code-explanation-panel').innerHTML = `
+                <div class="space-y-1">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${fileObj.layer}</div>
+                    <div class="inline-block px-2.5 py-0.5 rounded bg-gql-100 dark:bg-gql-500/20 text-gql-600 dark:text-fuchsia-300 text-xs font-bold">${blk.tag}</div>
+                    <h4 class="font-bold text-base text-slate-900 dark:text-white pt-1">${blk.title}</h4>
+                </div>
+                <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${blk.explanation}</p>
+                <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <strong>Armadilha Comum / Dica de Correção:</strong> ${blk.pitfall}
+                </div>
+            `;
+        }
+
+        function copyActiveFile() {
+            const fileObj = getCurrentFileObj();
+            const fullCode = fileObj.blocks.map(b => b.code).join('\n\n');
+            copyText(fullCode, `Código de ${activeFileKey} copiado!`);
+        }
+
+        // =========================================================================
+        // 3. SIMULADOR DE VALIDAÇÃO (ETAPAS 1, 2 E 3)
+        // =========================================================================
+        const scenarios = {
+            etapa1_n1: {
+                inputLabel: 'Query GraphQL (Apollo Sandbox — http://localhost:3000/graphql)',
+                query: `query ListarPedidosComProduto {
+  orders {
+    id
+    productId
+    quantity
+    status
+    product {
+      productId
+      available
+      stockQuantity
+    }
+  }
+}`,
+                badgeText: '5 chamadas gRPC CheckStock (N+1)',
+                badgeClass: 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300',
+                steps: [
+                    '<strong>Query.orders</strong> retorna os 5 pedidos iniciais do <code>OrderService</code> (ORD-101 a ORD-105).',
+                    'Para cada pedido, o resolver <strong>Order.product</strong> dispara uma chamada Unary gRPC individual <code>CheckStock</code>.',
+                    'Note nos logs do <code>servico-inventario</code> que <strong>PROD-001</strong> foi consultado <strong>duas vezes</strong> (ORD-101 e ORD-104) na mesma requisição!'
+                ],
+                logs: `# Terminal servico-pedidos:
+[Resolver Order.product] Chamada gRPC individual para PROD-001
+[Resolver Order.product] Chamada gRPC individual para PROD-002
+[Resolver Order.product] Chamada gRPC individual para PROD-003
+[Resolver Order.product] Chamada gRPC individual para PROD-001
+[Resolver Order.product] Chamada gRPC individual para PROD-004
+
+# Terminal servico-inventario (5 round-trips HTTP/2):
+[gRPC Server] CheckStock recebido -> product_id=PROD-001, quantity=2
+[gRPC Server] CheckStock recebido -> product_id=PROD-002, quantity=1
+[gRPC Server] CheckStock recebido -> product_id=PROD-003, quantity=3
+[gRPC Server] CheckStock recebido -> product_id=PROD-001, quantity=1
+[gRPC Server] CheckStock recebido -> product_id=PROD-004, quantity=2`,
+                response: JSON.stringify({
+                    data: {
+                        orders: [
+                            { id: "ORD-101", productId: "PROD-001", quantity: 2, status: "CONFIRMED", product: { productId: "PROD-001", available: true, stockQuantity: 50 } },
+                            { id: "ORD-102", productId: "PROD-002", quantity: 1, status: "CONFIRMED", product: { productId: "PROD-002", available: true, stockQuantity: 12 } },
+                            { id: "ORD-103", productId: "PROD-003", quantity: 3, status: "CONFIRMED", product: { productId: "PROD-003", available: true, stockQuantity: 30 } },
+                            { id: "ORD-104", productId: "PROD-001", quantity: 1, status: "CONFIRMED", product: { productId: "PROD-001", available: true, stockQuantity: 50 } },
+                            { id: "ORD-105", productId: "PROD-004", quantity: 2, status: "PENDING", product: { productId: "PROD-004", available: true, stockQuantity: 5 } }
+                        ]
+                    }
+                }, null, 2)
+            },
+            etapa2_dl: {
+                inputLabel: 'Query GraphQL (com campo @deprecated productCode + DataLoader)',
+                query: `query ListarPedidosComProduto {
+  orders {
+    id
+    productId
+    productCode   # Campo @deprecated (compatibilidade retroativa)
+    status
+    product {
+      productId
+      available
+      stockQuantity
+    }
+  }
+}`,
+                badgeText: '1 chamada gRPC CheckStockBatch (O(1))',
+                badgeClass: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
+                steps: [
+                    'O DataLoader coleta as 5 chamadas <code>productLoader.load(...)</code> no mesmo tick do Event Loop.',
+                    'Pelo <strong>cache per-request</strong>, o ID duplicado <code>PROD-001</code> é deduplicado automaticamente — apenas 4 IDs únicos viajam pela rede.',
+                    'O <code>servico-inventario</code> recebe <strong>1 única chamada gRPC</strong> <code>CheckStockBatch</code> e o <code>Map</code> em <code>dataloaders.js</code> devolve os 5 itens na ordem exata.'
+                ],
+                logs: `# Terminal servico-pedidos:
+[DataLoader] Agrupando 4 IDs em 1 chamada gRPC CheckStockBatch: [ 'PROD-001', 'PROD-002', 'PROD-003', 'PROD-004' ]
+
+# Terminal servico-inventario (1 único round-trip HTTP/2):
+[gRPC Server] CheckStockBatch recebido -> 4 IDs únicos: [ 'PROD-001', 'PROD-002', 'PROD-003', 'PROD-004' ]`,
+                response: JSON.stringify({
+                    data: {
+                        orders: [
+                            { id: "ORD-101", productId: "PROD-001", productCode: "PROD-001", status: "CONFIRMED", product: { productId: "PROD-001", available: true, stockQuantity: 50 } },
+                            { id: "ORD-104", productId: "PROD-001", productCode: "PROD-001", status: "CONFIRMED", product: { productId: "PROD-001", available: true, stockQuantity: 50 } }
+                        ]
+                    }
+                }, null, 2) + '\n// ... (demais pedidos ORD-102, ORD-103 e ORD-105 omitidos para concisão)'
+            },
+            etapa2_mutations: {
+                inputLabel: 'Mutations GraphQL (Unary, Client Streaming e Bidirectional)',
+                query: `mutation CriarPedido {
+  createOrder(input: { productId: "PROD-001", quantity: 2 }) {
+    id
+    status
+    product { available stockQuantity }
+  }
+}
+
+mutation PedidosAoVivo {
+  processLiveOrders(orders: [
+    { orderId: "LIVE-1", productId: "PROD-001", quantity: 2 },
+    { orderId: "LIVE-2", productId: "PROD-005", quantity: 1 }
+  ]) {
+    orderId
+    status
+    message
+  }
+}`,
+                badgeText: 'gRPC Unary + Bidi Streaming',
+                badgeClass: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+                steps: [
+                    '<strong>createOrder</strong> aciona <code>CheckStock</code> (Unary) para definir o status e cria o pedido <code>ORD-106</code>.',
+                    '<strong>processLiveOrders</strong> abre a stream bidirecional <code>ProcessLiveOrders</code>: aprova <code>PROD-001</code> (estoque 50) e rejeita <code>PROD-005</code> (estoque 0).',
+                    '<strong>processBatchUpdate</strong> (Client Streaming) lê <code>lote-produtos.json</code> e retorna <code>totalProcessed: 1000</code>.'
+                ],
+                logs: `[gRPC Server] CheckStock recebido -> product_id=PROD-001, quantity=2
+[DataLoader] Agrupando 1 IDs em 1 chamada gRPC CheckStockBatch: [ 'PROD-001' ]
+[gRPC Server] CheckStockBatch recebido -> 1 IDs únicos: [ 'PROD-001' ]
+[gRPC Server] ProcessLiveOrders encerrado.`,
+                response: JSON.stringify({
+                    data: {
+                        processLiveOrders: [
+                            { orderId: "LIVE-1", status: "APPROVED", message: "Pedido reservado no estoque." },
+                            { orderId: "LIVE-2", status: "REJECTED", message: "Produto indisponível ou estoque insuficiente." }
+                        ]
+                    }
+                }, null, 2)
+            },
+            etapa2_depth: {
+                inputLabel: 'Query de Introspecção com 5 Níveis (Teste do depthLimit(4))',
+                query: `query TesteProfundidadeExcedida {
+  __schema {              # Nível 1
+    types {               # Nível 2
+      fields {            # Nível 3
+        type {            # Nível 4
+          ofType {        # Nível 5 -> BLOQUEADO!
+            name
+          }
+        }
+      }
+    }
+  }
+}`,
+                badgeText: 'Bloqueada na Fase de Validação (AST)',
+                badgeClass: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
+                steps: [
+                    'A regra <code>validationRules: [depthLimit(4)]</code> em <code>src/server.js</code> analisa a AST estaticamente antes de executar qualquer resolver.',
+                    'Como o grafo de pedidos tem no máximo 3 níveis naturais, a introspecção aninhada é a forma mais direta de comprovar o bloqueio em 5 níveis.',
+                    'Nenhum log é gerado no <code>servico-inventario</code> — proteção efetiva contra ataques de negação de serviço (DoS).'
+                ],
+                logs: `# Nenhum log disparado nos resolvers ou no servico-inventario!
+# A requisição foi rejeitada na camada de validação do Apollo Server.`,
+                response: JSON.stringify({
+                    errors: [
+                        {
+                            message: "'TesteProfundidadeExcedida' exceeds maximum operation depth of 4",
+                            extensions: {
+                                code: "GRAPHQL_VALIDATION_FAILED"
+                            }
+                        }
+                    ]
+                }, null, 2)
+            },
+            etapa3_docker: {
+                inputLabel: 'Comandos de Orquestração (Raiz da Atividade)',
+                query: `docker compose up --build -d
+docker compose ps
+docker compose logs -f servico-inventario`,
+                badgeText: '2 Contêineres Ativos (rede grpc-net)',
+                badgeClass: 'bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300',
+                steps: [
+                    'O <code>docker-compose.yml</code> injeta <code>INVENTORY_SERVICE_URL=servico-inventario:50051</code> no contêiner <code>servico-pedidos</code>.',
+                    'O DNS interno da rede bridge <code>grpc-net</code> resolve o nome do serviço <code>servico-inventario</code> automaticamente.',
+                    'As requisições GraphQL em <code>http://localhost:3000/graphql</code> atravessam os dois contêineres via HTTP/2 + Protobuf.'
+                ],
+                logs: `NAME                 IMAGE                                      STATUS          PORTS
+servico-inventario   gabarito-lab-graphql-grpc-servico-inventario Up 18 seconds   0.0.0.0:50051->50051/tcp
+servico-pedidos      gabarito-lab-graphql-grpc-servico-pedidos    Up 17 seconds   0.0.0.0:3000->3000/tcp`,
+                response: `servico-inventario  | Serviço de Inventário (gRPC) rodando em 0.0.0.0:50051 (porta 50051)
+servico-pedidos     | Serviço de Pedidos rodando na porta 3000
+servico-pedidos     | -> GraphQL Sandbox:    POST http://localhost:3000/graphql
+servico-inventario  | [gRPC Server] CheckStockBatch recebido -> 4 IDs únicos: [ 'PROD-001', 'PROD-002', 'PROD-003', 'PROD-004' ]`
+            }
+        };
+
+        function selectScenario(key) {
+            const sc = scenarios[key];
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                const active = btn.id === `sc-btn-${key}`;
+                btn.className = `scenario-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                    active
+                        ? 'bg-gql-500 text-white border-gql-500 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-gql-500'
+                }`;
+            });
+
+            document.getElementById('sc-input-label').textContent = sc.inputLabel;
+            document.getElementById('tracer-query').textContent = sc.query;
+            document.getElementById('tracer-logs').textContent = sc.logs;
+            document.getElementById('tracer-response').textContent = sc.response;
+
+            const badge = document.getElementById('tracer-badge');
+            badge.textContent = sc.badgeText;
+            badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${sc.badgeClass}`;
+
+            document.getElementById('tracer-steps').innerHTML = sc.steps.map((st, idx) => `
+                <li class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-start gap-3">
+                    <span class="w-5 h-5 shrink-0 rounded-full bg-gql-500/15 text-gql-600 dark:text-fuchsia-300 font-mono font-bold flex items-center justify-center text-[11px]">${idx + 1}</span>
+                    <span class="text-slate-600 dark:text-slate-300 leading-relaxed">${st}</span>
+                </li>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 4. CHECKLIST E RUBRICA INTERATIVA
+        // =========================================================================
+        const rubricItems = [
+            { id: 'r1', weight: 15, group: 'SDL (25%)', title: 'Contrato SDL Completo (Enum, Types, Inputs, Query e Mutation)', desc: 'Nulabilidade (!) coerente, Product anulável em Order e nomes alinhados ao serviço.' },
+            { id: 'r2', weight: 10, group: 'SDL (25%)', title: 'Evolução sem Quebra com @deprecated', desc: 'Campo legado anotado com @deprecated(reason: "...") e resolver retrocompatível.' },
+            { id: 'r3', weight: 25, group: 'Resolvers (25%)', title: 'Resolvers Finos e Integração via Context', desc: 'Todas as operações delegando para orderService e inventoryService sem acoplamento direto a gRPC.' },
+            { id: 'r4', weight: 15, group: 'DataLoader (30%)', title: 'Implementação do createProductLoader com Map', desc: 'Consome checkStockBatch(productIds) preservando exatamente o tamanho e a ordem das chaves.' },
+            { id: 'r5', weight: 15, group: 'DataLoader (30%)', title: 'Evidência Antes vs. Depois (N+1 → CheckStockBatch)', desc: 'Logs comparativos comprovando a redução de 5 chamadas CheckStock para 1 CheckStockBatch.' },
+            { id: 'r6', weight: 10, group: 'Validação & Docker (20%)', title: 'Teste do depthLimit(4) e Execução com Docker Compose', desc: 'Erro de validação de profundidade registrado + docker compose ps com 2 contêineres ativos.' },
+            { id: 'r7', weight: 10, group: 'Validação & Docker (20%)', title: 'EVIDENCIAS.md Completo e Reflexão Arquitetural', desc: 'Repositório sem node_modules e justificativa coerente sobre GraphQL (BFF) + gRPC (interno).' }
+        ];
+
+        function renderRubric() {
+            const list = document.getElementById('rubric-list');
+            list.innerHTML = rubricItems.map(item => `
+                <label class="flex items-start gap-3.5 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-gql-500 cursor-pointer transition-all shadow-sm">
+                    <input type="checkbox" data-weight="${item.weight}" class="rubric-chk mt-1 w-4 h-4 rounded accent-gql-500 cursor-pointer">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-gql-500">${item.group}</span>
+                            <span class="font-mono text-xs font-bold text-slate-400">+${item.weight}%</span>
+                        </div>
+                        <div class="font-bold text-sm text-slate-900 dark:text-white">${item.title}</div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${item.desc}</p>
+                    </div>
+                </label>
+            `).join('');
+
+            document.querySelectorAll('.rubric-chk').forEach(chk => {
+                chk.addEventListener('change', updateRubricScore);
+            });
+        }
+
+        function updateRubricScore() {
+            let total = 0;
+            document.querySelectorAll('.rubric-chk:checked').forEach(chk => {
+                total += parseInt(chk.getAttribute('data-weight'), 10);
+            });
+            document.getElementById('rubric-score').textContent = `${total}%`;
+            document.getElementById('rubric-bar').style.width = `${total}%`;
+        }
+
+        // =========================================================================
+        // INICIALIZAÇÃO
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            openFile('typeDefs.js', 0);
+            selectScenario('etapa1_n1');
+            renderRubric();
+        });
+    </script>
+</body>
+</html>
